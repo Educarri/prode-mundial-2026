@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../store/authStore";
 import { teamFlagCode } from "../utils/teamFlags";
@@ -107,7 +107,13 @@ function splitPlayedUpcoming(matches: Match[]) {
 
 export default function Dashboard() {
   const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  function handleLogout() {
+    logout();
+    navigate("/");
+  }
   const [selectedPhase, setSelectedPhase] = useState("groups");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [predictionInputs, setPredictionInputs] = useState<Record<string, PredictionInput>>({});
@@ -236,7 +242,7 @@ export default function Dashboard() {
                 <p className="text-sm font-semibold text-white">{user?.username}</p>
               </div>
               <button
-                onClick={logout}
+                onClick={handleLogout}
                 className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition"
               >
                 <LogOut className="w-5 h-5" />
