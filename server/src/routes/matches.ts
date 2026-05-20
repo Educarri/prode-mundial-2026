@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { prisma } from "../index.js";
 import { authenticateToken } from "../middleware/auth.js";
-import { calculatePoints } from "../utils/scoring.js";
+import { recalculateMatchScores } from "../utils/scoring.js";
 
 const router = Router();
 
@@ -267,7 +267,7 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
       },
     });
 
-    await calculateAndUpdateScores(match.id, homeGoals, awayGoals, updatedMatch.penaltyWinner);
+    await recalculateMatchScores(prisma, match.id, Number(homeGoals), Number(awayGoals), updatedMatch.penaltyWinner);
 
     res.json({
       message: "Partido actualizado y puntos calculados",
@@ -279,53 +279,5 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
   }
 });
 
-// ============================================================================
-// HELPER FUNCTIONS
-// ============================================================================
-
-async function calculateAndUpdateScores(
-  matchId: string,
-  homeGoals: number,
-  awayGoals: number,
-  penaltyWinner?: string | null,
-) {
-  try {
-    const predictions = await prisma.prediction.findMany({ where: { matchId } });
-
-    for (const prediction of predictions) {
-      const points = calculatePoints(
-        homeGoals, awayGoals,
-        prediction.predictedHomeGoals, prediction.predictedAwayGoals,
-        penaltyWinner, prediction.penaltyPick,
-      );
-
-      await prisma.prediction.update({ where: { id: prediction.id }, data: { pointsEarned: points } });
-      await updateUserScore(prediction.userId);
-    }
-  } catch (error) {
-    console.error("Error calculando puntos:", error);
-  }
-}
-
-async function updateUserScore(userId: string) {
-  try {
-    const [totalAgg, matchesPredicted, correctResults] = await Promise.all([
-      prisma.prediction.aggregate({ where: { userId }, _sum: { pointsEarned: true } }),
-      prisma.prediction.count({ where: { userId } }),
-      prisma.prediction.count({ where: { userId, pointsEarned: 12 } }),
-    ]);
-
-    await prisma.score.update({
-      where: { userId },
-      data: {
-        totalPoints: totalAgg._sum.pointsEarned ?? 0,
-        matchesPredicted,
-        correctResults,
-      },
-    });
-  } catch (error) {
-    console.error("Error actualizando score:", error);
-  }
-}
 
 export default router;

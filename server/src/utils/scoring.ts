@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
+export type TeamSide = "home" | "away";
+
 export function calculatePoints(
   homeGoals: number,
   awayGoals: number,
@@ -13,16 +15,13 @@ export function calculatePoints(
   const goalBonus = (exactHome ? 1 : 0) + (exactAway ? 1 : 0);
 
   if (exactHome && exactAway) {
-    // Partido fue a penales: además de los goles hay que acertar quién ganó
     if (penaltyWinner) return penaltyPick === penaltyWinner ? 12 : goalBonus;
     return 12;
   }
 
   let correctOutcome: boolean;
   if (penaltyWinner) {
-    // El ganador real es quien ganó en penales
     if (predictedHome === predictedAway) {
-      // Usuario predijo empate → correcto solo si también acertó quién gana en penales
       correctOutcome = penaltyPick === penaltyWinner;
     } else {
       correctOutcome =
@@ -47,27 +46,31 @@ export async function recalculateMatchScores(
   penaltyWinner?: string | null,
 ): Promise<number> {
   const predictions = await prisma.prediction.findMany({ where: { matchId } });
+  if (predictions.length === 0) return 0;
 
-  for (const pred of predictions) {
-    const points = calculatePoints(homeGoals, awayGoals, pred.predictedHomeGoals, pred.predictedAwayGoals, penaltyWinner, pred.penaltyPick);
+  await prisma.$transaction(
+    predictions.map((pred) =>
+      prisma.prediction.update({
+        where: { id: pred.id },
+        data: { pointsEarned: calculatePoints(homeGoals, awayGoals, pred.predictedHomeGoals, pred.predictedAwayGoals, penaltyWinner, pred.penaltyPick) },
+      })
+    )
+  );
 
-    await prisma.prediction.update({ where: { id: pred.id }, data: { pointsEarned: points } });
-
-    const [totalAgg, matchCount, correctCount] = await Promise.all([
-      prisma.prediction.aggregate({ where: { userId: pred.userId }, _sum: { pointsEarned: true } }),
-      prisma.prediction.count({ where: { userId: pred.userId } }),
-      prisma.prediction.count({ where: { userId: pred.userId, pointsEarned: 12 } }),
-    ]);
-
-    await prisma.score.update({
-      where: { userId: pred.userId },
-      data: {
-        totalPoints: totalAgg._sum.pointsEarned ?? 0,
-        matchesPredicted: matchCount,
-        correctResults: correctCount,
-      },
-    });
-  }
+  const userIds = [...new Set(predictions.map((p) => p.userId))];
+  await Promise.all(
+    userIds.map(async (userId) => {
+      const [totalAgg, matchesPredicted, correctResults] = await Promise.all([
+        prisma.prediction.aggregate({ where: { userId }, _sum: { pointsEarned: true } }),
+        prisma.prediction.count({ where: { userId } }),
+        prisma.prediction.count({ where: { userId, pointsEarned: 12 } }),
+      ]);
+      await prisma.score.update({
+        where: { userId },
+        data: { totalPoints: totalAgg._sum.pointsEarned ?? 0, matchesPredicted, correctResults },
+      });
+    })
+  );
 
   return predictions.length;
 }

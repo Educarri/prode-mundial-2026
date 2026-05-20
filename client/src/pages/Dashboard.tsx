@@ -539,6 +539,14 @@ interface MatchCardProps {
   isSubmitting: boolean;
 }
 
+function getPtsStyle(pts: number) {
+  if (pts === 12) return { border: "border-green-500/40", text: "text-green-400" };
+  if (pts >= 5)   return { border: "border-blue-500/40",  text: "text-blue-400" };
+  if (pts > 0)    return { border: "border-yellow-500/40", text: "text-yellow-400" };
+  if (pts === 0)  return { border: "border-slate-600",    text: "text-slate-500" };
+  return          { border: "border-slate-700",           text: "text-slate-500" };
+}
+
 function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSubmit, isSubmitting }: MatchCardProps) {
   const cutoff = new Date(new Date(match.scheduledDate).getTime() - 2 * 60 * 60 * 1000);
   const isClosed = new Date() > cutoff;
@@ -553,15 +561,7 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
     && (!needsPenaltyPick || predictionInput?.penaltyPick !== undefined);
 
   const pts = match.userPrediction?.pointsEarned ?? -1;
-  const ptsBorder =
-    pts === 12 ? "border-green-500/40" :
-    pts >= 5   ? "border-blue-500/40" :
-    pts > 0    ? "border-yellow-500/40" :
-    pts === 0  ? "border-slate-600" : "border-slate-700";
-  const ptsText =
-    pts === 12 ? "text-green-400" :
-    pts >= 5   ? "text-blue-400" :
-    pts > 0    ? "text-yellow-400" : "text-slate-500";
+  const { border: ptsBorder, text: ptsText } = getPtsStyle(pts);
 
   return (
     <div className={clsx(
