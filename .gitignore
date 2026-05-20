@@ -1,0 +1,54 @@
+# ── Dependencias ──────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ── Variables de entorno — NUNCA subir ────────────────────────────────────────
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+# Sí subir: .env.example (sin valores reales)
+
+# ── Build outputs ─────────────────────────────────────────────────────────────
+dist/
+build/
+client/dist/
+server/dist/
+
+# ── Prisma binarios generados ─────────────────────────────────────────────────
+server/node_modules/.prisma/
+*.dll.node
+*.so.node
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+
+# ── Cache ─────────────────────────────────────────────────────────────────────
+.cache/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDEs ──────────────────────────────────────────────────────────────────────
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+.vscode/settings.json
+# (mantener .vscode/extensions.json si querés compartir extensiones recomendadas)
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+coverage/

@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx prisma *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\desarrollos-varios\\\\mundial-2026-fixture\" -Recurse -Directory)",
+      "Bash(Select-Object -First 20)"
+    ]
+  }
+}

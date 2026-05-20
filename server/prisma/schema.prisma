@@ -1,0 +1,119 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  username      String    @unique
+  passwordHash  String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastLogin     DateTime?
+  isAdmin       Boolean   @default(false)
+
+  // Relations
+  predictions       Prediction[]
+  score             Score?
+  ownedLeagues      League[]       @relation("OwnedLeagues")
+  leagueMemberships LeagueMember[]
+
+  @@map("users")
+}
+
+model League {
+  id               String         @id @default(cuid())
+  name             String
+  code             String         @unique
+  ownerId          String
+  entryFee         Int            @default(0)
+  prizeDescription String?
+  createdAt        DateTime       @default(now())
+
+  owner     User           @relation("OwnedLeagues", fields: [ownerId], references: [id], onDelete: Cascade)
+  members   LeagueMember[]
+
+  @@map("leagues")
+}
+
+model LeagueMember {
+  id       String   @id @default(cuid())
+  leagueId String
+  userId   String
+  paid     Boolean  @default(false)
+  joinedAt DateTime @default(now())
+
+  league   League   @relation(fields: [leagueId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([leagueId, userId])
+  @@map("league_members")
+}
+
+model Match {
+  id            String    @id @default(cuid())
+  homeTeam      String
+  awayTeam      String
+  scheduledDate DateTime
+  phase         String    // 'groups', 'round16', 'quarterfinals', 'semifinals', 'final'
+  group         String?   // 'A', 'B', ... 'L' — solo para fase de grupos
+  stadium       String?   // nombre del estadio
+  homeGoals     Int?      // NULL si no se jugó aún
+  awayGoals     Int?      // NULL si no se jugó aún
+  penaltyWinner String?   // "home" | "away" — solo para fases eliminatorias con empate
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  predictions   Prediction[]
+
+  // Índices para queries rápidas
+  @@index([phase])
+  @@index([scheduledDate])
+  @@map("matches")
+}
+
+model Prediction {
+  id                    String    @id @default(cuid())
+  userId                String
+  matchId               String
+  predictedHomeGoals    Int
+  predictedAwayGoals    Int
+  penaltyPick           String?   // "home" | "away" — predicción de penales si predijo empate en knockout
+  pointsEarned          Int       @default(0) // Se calcula cuando match termina
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  // Relations
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match                 Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  // Constraints: un usuario solo puede predecir 1 vez por partido
+  @@unique([userId, matchId])
+  @@index([userId])
+  @@index([matchId])
+  @@map("predictions")
+}
+
+model Score {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  totalPoints       Int       @default(0)
+  matchesPredicted  Int       @default(0)
+  correctResults    Int       @default(0)  // Acertó resultado exacto
+  correctScores     Int       @default(0)  // Deprecated (usar correctResults)
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("scores")
+}

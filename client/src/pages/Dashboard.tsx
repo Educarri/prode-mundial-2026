@@ -1,0 +1,739 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuthStore } from "../store/authStore";
+import { api } from "../store/authStore";
+import { teamFlagCode } from "../utils/teamFlags";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Calendar, Trophy, Target, TrendingUp, LogOut,
+  AlertCircle, MapPin, Send, Info, CheckCircle2, Clock, Settings, Users,
+} from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import clsx from "clsx";
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+
+interface Match {
+  id: string;
+  homeTeam: string;
+  awayTeam: string;
+  scheduledDate: string;
+  phase: string;
+  group: string | null;
+  stadium: string | null;
+  result: { homeGoals: number | null; awayGoals: number | null; penaltyWinner?: string | null };
+  isPlayed: boolean;
+  userPrediction: {
+    id: string;
+    predictedHomeGoals: number;
+    predictedAwayGoals: number;
+    penaltyPick?: string | null;
+    pointsEarned: number;
+  } | null;
+}
+
+interface ScoreData {
+  user: { username: string };
+  score: {
+    totalPoints: number;
+    position: number;
+    matchesPredicted: number;
+    correctResults: number;
+    accuracy: string;
+  };
+}
+
+interface RankingEntry {
+  position: number;
+  username: string;
+  totalPoints: number;
+  correctResults: number;
+}
+
+interface PredictionInput {
+  home: string;
+  away: string;
+  penaltyPick?: "home" | "away";
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+type Jornada = {
+  key: string;
+  label: string;
+  dateRange: string;
+  upcoming: Match[];
+  played: Match[];
+};
+
+function groupByJornada(matches: Match[]): Jornada[] {
+  const meta: Record<string, Omit<Jornada, "key">> = {
+    J1: { label: "Jornada 1", dateRange: "11 – 15 Jun", upcoming: [], played: [] },
+    J2: { label: "Jornada 2", dateRange: "19 – 23 Jun", upcoming: [], played: [] },
+    J3: { label: "Jornada 3", dateRange: "26 Jun – 2 Jul", upcoming: [], played: [] },
+  };
+
+  const getKey = (date: Date) => {
+    const m = date.getUTCMonth() + 1;
+    const d = date.getUTCDate();
+    if (m === 6 && d <= 16) return "J1";
+    if (m === 6 && d <= 24) return "J2";
+    return "J3";
+  };
+
+  for (const match of matches) {
+    const key = getKey(new Date(match.scheduledDate));
+    const group = meta[key];
+    if (!group) continue;
+    if (match.isPlayed) group.played.push(match);
+    else group.upcoming.push(match);
+  }
+
+  return Object.entries(meta)
+    .filter(([, g]) => g.upcoming.length > 0 || g.played.length > 0)
+    .map(([key, g]) => ({ key, ...g }));
+}
+
+// Para fases eliminatorias simplemente separa jugados/próximos sin agrupar por semana
+function splitPlayedUpcoming(matches: Match[]) {
+  return {
+    upcoming: matches.filter((m) => !m.isPlayed),
+    played: matches.filter((m) => m.isPlayed),
+  };
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+
+export default function Dashboard() {
+  const { user, logout } = useAuthStore();
+  const queryClient = useQueryClient();
+  const [selectedPhase, setSelectedPhase] = useState("groups");
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+  const [predictionInputs, setPredictionInputs] = useState<Record<string, PredictionInput>>({});
+
+  const { data: matchesData, isLoading: matchesLoading } = useQuery({
+    queryKey: ["matches", selectedPhase],
+    queryFn: async () => {
+      const { data } = await api.get(`/matches/phase/${selectedPhase}`);
+      return data;
+    },
+  });
+
+  const { data: scoreData, isLoading: scoreLoading } = useQuery({
+    queryKey: ["score"],
+    queryFn: async () => {
+      const { data } = await api.get("/scores/me");
+      return data as ScoreData;
+    },
+  });
+
+  const { data: rankingData } = useQuery({
+    queryKey: ["ranking"],
+    queryFn: async () => {
+      const { data } = await api.get("/scores/ranking?limit=10");
+      return data;
+    },
+  });
+
+  const { data: myLeagues = [] } = useQuery<{ id: string; name: string; memberCount: number }[]>({
+    queryKey: ["leagues"],
+    queryFn: async () => (await api.get("/leagues")).data,
+  });
+
+  const predictMutation = useMutation({
+    mutationFn: async ({ matchId, home, away, penaltyPick }: { matchId: string; home: number; away: number; penaltyPick?: "home" | "away" }) => {
+      const { data } = await api.post("/predictions", {
+        matchId,
+        predictedHomeGoals: home,
+        predictedAwayGoals: away,
+        penaltyPick: penaltyPick ?? null,
+      });
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["matches", selectedPhase] });
+      queryClient.invalidateQueries({ queryKey: ["score"] });
+      setPredictionInputs((prev) => {
+        const next = { ...prev };
+        delete next[variables.matchId];
+        return next;
+      });
+    },
+  });
+
+  const handlePredictionInput = (matchId: string, side: "home" | "away", value: string) => {
+    setPredictionInputs((prev) => ({
+      ...prev,
+      [matchId]: { ...prev[matchId], [side]: value },
+    }));
+  };
+
+  const handlePenaltyPick = (matchId: string, pick: "home" | "away") => {
+    setPredictionInputs((prev) => ({
+      ...prev,
+      [matchId]: { ...prev[matchId], penaltyPick: pick },
+    }));
+  };
+
+  const submitPrediction = (matchId: string) => {
+    const inputs = predictionInputs[matchId];
+    if (inputs?.home === "" || inputs?.home === undefined) return;
+    if (inputs?.away === "" || inputs?.away === undefined) return;
+    predictMutation.mutate({ matchId, home: parseInt(inputs.home), away: parseInt(inputs.away), penaltyPick: inputs.penaltyPick });
+  };
+
+  const phases = [
+    { id: "groups", label: "Grupos" },
+    { id: "round32", label: "Ronda 32" },
+    { id: "round16", label: "Octavos" },
+    { id: "quarterfinals", label: "Cuartos" },
+    { id: "semifinals", label: "Semis" },
+    { id: "third_place", label: "3° Puesto" },
+    { id: "final", label: "Final" },
+  ];
+
+  const groups = ["A","B","C","D","E","F","G","H","I","J","K","L"];
+
+  const allMatches: Match[] = matchesData?.matches ?? [];
+  const filtered = selectedPhase === "groups" && selectedGroup
+    ? allMatches.filter((m) => m.group === selectedGroup)
+    : allMatches;
+
+  const jornadas = selectedPhase === "groups" ? groupByJornada(filtered) : null;
+  const { upcoming: knockoutUpcoming, played: knockoutPlayed } =
+    selectedPhase !== "groups" ? splitPlayedUpcoming(filtered) : { upcoming: [], played: [] };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+      {/* Header */}
+      <header className="bg-slate-800/50 backdrop-blur-md border-b border-slate-700 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="text-2xl">🏆</span>
+              <h1 className="text-xl font-bold text-white">Mundial 2026</h1>
+            </div>
+            <div className="flex items-center gap-3">
+              {user?.isAdmin && (
+                <Link
+                  to="/admin"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/30 text-red-300 hover:text-red-200 transition text-sm font-medium"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span className="hidden sm:inline">Admin</span>
+                </Link>
+              )}
+              <Link
+                to="/info"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 hover:text-white transition text-sm font-medium"
+              >
+                <Info className="w-4 h-4" />
+                <span className="hidden sm:inline">Cómo jugar</span>
+              </Link>
+              <div className="text-right hidden sm:block">
+                <p className="text-xs text-slate-400">Bienvenido</p>
+                <p className="text-sm font-semibold text-white">{user?.username}</p>
+              </div>
+              <button
+                onClick={logout}
+                className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Stats */}
+        {!scoreLoading && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+            <StatCard icon={<Trophy className="w-5 h-5" />} label="Posición" value={`#${scoreData?.score.position ?? "-"}`} color="from-purple-500 to-pink-500" />
+            <StatCard icon={<TrendingUp className="w-5 h-5" />} label="Puntos" value={scoreData?.score.totalPoints.toString() ?? "0"} color="from-blue-500 to-cyan-500" />
+            <StatCard icon={<Target className="w-5 h-5" />} label="Predicciones" value={scoreData?.score.matchesPredicted.toString() ?? "0"} color="from-green-500 to-emerald-500" />
+            <StatCard icon={<TrendingUp className="w-5 h-5" />} label="Precisión" value={`${scoreData?.score.accuracy ?? "0"}%`} color="from-yellow-500 to-orange-500" />
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Matches */}
+          <div className="lg:col-span-2">
+            {/* Phase selector */}
+            <div className="mb-4 flex gap-2 flex-wrap">
+              {phases.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => { setSelectedPhase(p.id); setSelectedGroup(null); }}
+                  className={clsx(
+                    "px-4 py-2 rounded-lg font-medium transition text-sm",
+                    selectedPhase === p.id ? "bg-blue-500 text-white" : "bg-slate-700/50 text-slate-300 hover:bg-slate-700"
+                  )}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Group filter */}
+            {selectedPhase === "groups" && (
+              <div className="mb-5 flex gap-1.5 flex-wrap">
+                <button
+                  onClick={() => setSelectedGroup(null)}
+                  className={clsx(
+                    "px-3 py-1 rounded-md text-xs font-semibold transition",
+                    selectedGroup === null ? "bg-slate-500 text-white" : "bg-slate-700/40 text-slate-400 hover:bg-slate-700"
+                  )}
+                >
+                  Todos
+                </button>
+                {groups.map((g) => (
+                  <button
+                    key={g}
+                    onClick={() => setSelectedGroup(g)}
+                    className={clsx(
+                      "px-3 py-1 rounded-md text-xs font-semibold transition",
+                      selectedGroup === g ? "bg-blue-600 text-white" : "bg-slate-700/40 text-slate-400 hover:bg-slate-700"
+                    )}
+                  >
+                    Grupo {g}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Content */}
+            {matchesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[1,2,3,4].map((i) => (
+                  <div key={i} className="h-48 bg-slate-700/50 rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="text-center py-12">
+                <AlertCircle className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                <p className="text-slate-400">No hay partidos en esta fase</p>
+              </div>
+            ) : selectedPhase === "groups" ? (
+              /* ── Grupos: agrupado por jornada ── */
+              <div className="space-y-8">
+                {jornadas!.map((jornada) => (
+                  <div key={jornada.key}>
+                    {/* Jornada header */}
+                    <div className="flex items-center gap-3 mb-4">
+                      <h2 className="text-base font-bold text-white">{jornada.label}</h2>
+                      <span className="text-xs text-slate-500 font-medium">{jornada.dateRange}</span>
+                      <div className="flex-1 h-px bg-slate-700" />
+                    </div>
+
+                    {/* Próximos */}
+                    {jornada.upcoming.length > 0 && (
+                      <>
+                        <div className="flex items-center gap-2 mb-3">
+                          <Clock className="w-3.5 h-3.5 text-blue-400" />
+                          <span className="text-xs font-semibold text-blue-400 uppercase tracking-wide">Por jugar</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                          {jornada.upcoming.map((match) => (
+                            <MatchCard
+                              key={match.id}
+                              match={match}
+                              predictionInput={predictionInputs[match.id]}
+                              onInputChange={handlePredictionInput}
+                              onPenaltyPick={handlePenaltyPick}
+                              onSubmit={submitPrediction}
+                              isSubmitting={predictMutation.isPending && predictMutation.variables?.matchId === match.id}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {/* Jugados */}
+                    {jornada.played.length > 0 && (
+                      <>
+                        <div className="flex items-center gap-2 mb-3">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Jugados</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          {jornada.played.map((match) => (
+                            <MatchCard
+                              key={match.id}
+                              match={match}
+                              predictionInput={predictionInputs[match.id]}
+                              onInputChange={handlePredictionInput}
+                              onPenaltyPick={handlePenaltyPick}
+                              onSubmit={submitPrediction}
+                              isSubmitting={false}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* ── Eliminatorias: próximos + jugados ── */
+              <div className="space-y-8">
+                {knockoutUpcoming.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <Clock className="w-3.5 h-3.5 text-blue-400" />
+                      <span className="text-xs font-semibold text-blue-400 uppercase tracking-wide">Por jugar</span>
+                      <div className="flex-1 h-px bg-slate-700" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {knockoutUpcoming.map((match) => (
+                        <MatchCard
+                          key={match.id}
+                          match={match}
+                          predictionInput={predictionInputs[match.id]}
+                          onInputChange={handlePredictionInput}
+                          onPenaltyPick={handlePenaltyPick}
+                          onSubmit={submitPrediction}
+                          isSubmitting={predictMutation.isPending && predictMutation.variables?.matchId === match.id}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {knockoutPlayed.length > 0 && (
+                  <div>
+                    <div className="flex items-center gap-2 mb-4">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Jugados</span>
+                      <div className="flex-1 h-px bg-slate-700" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {knockoutPlayed.map((match) => (
+                        <MatchCard
+                          key={match.id}
+                          match={match}
+                          predictionInput={predictionInputs[match.id]}
+                          onInputChange={handlePredictionInput}
+                          onPenaltyPick={handlePenaltyPick}
+                          onSubmit={submitPrediction}
+                          isSubmitting={false}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Ranking */}
+          <div className="lg:col-span-1">
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 sticky top-24">
+              <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-yellow-400" />
+                Top 10 Ranking
+              </h2>
+              {rankingData?.ranking?.length > 0 ? (
+                <div className="space-y-2">
+                  {rankingData.ranking.map((entry: RankingEntry, index: number) => (
+                    <div
+                      key={entry.position}
+                      className={clsx(
+                        "flex items-center justify-between p-2.5 rounded-lg",
+                        index === 0 && "bg-yellow-500/20 border border-yellow-500/30",
+                        index === 1 && "bg-gray-400/10 border border-gray-500/20",
+                        index === 2 && "bg-orange-500/10 border border-orange-500/20",
+                        index > 2 && "bg-slate-700/40"
+                      )}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 text-center text-sm font-bold text-white">
+                          {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : entry.position}
+                        </span>
+                        <div>
+                          <p className="text-sm font-semibold text-white">{entry.username}</p>
+                          <p className="text-xs text-slate-500">{entry.correctResults} correctas</p>
+                        </div>
+                      </div>
+                      <span className="text-sm font-bold text-slate-200">{entry.totalPoints}pts</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 text-center py-4 text-sm">Sin predicciones aún</p>
+              )}
+            </div>
+
+            {/* Ligas */}
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 mt-4">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-400" />
+                  Mis Ligas
+                </h2>
+                <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition">
+                  Ver todas →
+                </Link>
+              </div>
+              {myLeagues.length === 0 ? (
+                <div className="text-center py-3">
+                  <p className="text-xs text-slate-500 mb-2">No estás en ninguna liga</p>
+                  <Link
+                    to="/leagues"
+                    className="text-xs text-blue-400 hover:text-blue-300 transition underline"
+                  >
+                    Crear o unirme a una
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {myLeagues.slice(0, 3).map((league) => (
+                    <Link
+                      key={league.id}
+                      to={`/leagues/${league.id}`}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-700/40 hover:bg-slate-700/70 transition"
+                    >
+                      <span className="text-sm font-medium text-white truncate">{league.name}</span>
+                      <span className="text-xs text-slate-500 flex-shrink-0 ml-2">
+                        {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
+                      </span>
+                    </Link>
+                  ))}
+                  {myLeagues.length > 3 && (
+                    <p className="text-xs text-slate-600 text-center pt-1">
+                      +{myLeagues.length - 3} más
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Cafecito */}
+            {import.meta.env.VITE_CAFECITO_USER && (
+              <div className="mt-4">
+                <a
+                  href={`https://cafecito.app/${import.meta.env.VITE_CAFECITO_USER}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-sm font-medium transition"
+                >
+                  ☕ Invitame un café
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// ── MatchCard ─────────────────────────────────────────────────────────────────
+
+interface MatchCardProps {
+  match: Match;
+  predictionInput: PredictionInput | undefined;
+  onInputChange: (matchId: string, side: "home" | "away", value: string) => void;
+  onPenaltyPick: (matchId: string, pick: "home" | "away") => void;
+  onSubmit: (matchId: string) => void;
+  isSubmitting: boolean;
+}
+
+function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSubmit, isSubmitting }: MatchCardProps) {
+  const cutoff = new Date(new Date(match.scheduledDate).getTime() - 2 * 60 * 60 * 1000);
+  const isClosed = new Date() > cutoff;
+  const canPredict = !match.isPlayed && !match.userPrediction && !isClosed;
+  const isKnockout = !match.group;
+
+  const homeVal = predictionInput?.home ?? "";
+  const awayVal = predictionInput?.away ?? "";
+  const isDraw = homeVal !== "" && awayVal !== "" && parseInt(homeVal) === parseInt(awayVal);
+  const needsPenaltyPick = isKnockout && isDraw;
+  const inputValid = homeVal !== "" && awayVal !== ""
+    && (!needsPenaltyPick || predictionInput?.penaltyPick !== undefined);
+
+  const pts = match.userPrediction?.pointsEarned ?? -1;
+  const ptsBorder =
+    pts === 12 ? "border-green-500/40" :
+    pts >= 5   ? "border-blue-500/40" :
+    pts > 0    ? "border-yellow-500/40" :
+    pts === 0  ? "border-slate-600" : "border-slate-700";
+  const ptsText =
+    pts === 12 ? "text-green-400" :
+    pts >= 5   ? "text-blue-400" :
+    pts > 0    ? "text-yellow-400" : "text-slate-500";
+
+  return (
+    <div className={clsx(
+      "bg-slate-800/50 border rounded-xl p-4 flex flex-col gap-3 hover:bg-slate-800/70 transition h-full",
+      match.userPrediction ? ptsBorder : "border-slate-700"
+    )}>
+      {/* Grupo + fecha */}
+      <div className="flex items-center justify-between text-xs">
+        {match.group ? (
+          <span className="font-bold bg-blue-600/20 text-blue-300 border border-blue-600/30 px-2 py-0.5 rounded">
+            Grupo {match.group}
+          </span>
+        ) : <span />}
+        <span className="text-slate-500">
+          {format(new Date(match.scheduledDate), "dd MMM · HH:mm", { locale: es })} UTC
+        </span>
+      </div>
+
+      {/* Equipos + resultado */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 text-center">
+          <span className={`fi fi-${teamFlagCode(match.homeTeam)} text-2xl`} />
+          <p className="font-bold text-white text-sm leading-tight mt-1">{match.homeTeam}</p>
+        </div>
+        <div className="px-2 text-center min-w-[56px]">
+          {match.isPlayed ? (
+            <div className="text-center">
+              <p className="text-xl font-black text-slate-200">
+                {match.result.homeGoals} - {match.result.awayGoals}
+              </p>
+              {match.result.penaltyWinner && (
+                <p className="text-[10px] text-slate-500 mt-0.5">
+                  pen. {match.result.penaltyWinner === "home" ? match.homeTeam : match.awayTeam}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="text-center">
+              <Calendar className="w-4 h-4 text-slate-600 mx-auto" />
+              <p className="text-[10px] text-slate-600 mt-0.5">vs</p>
+            </div>
+          )}
+        </div>
+        <div className="flex-1 text-center">
+          <span className={`fi fi-${teamFlagCode(match.awayTeam)} text-2xl`} />
+          <p className="font-bold text-white text-sm leading-tight mt-1">{match.awayTeam}</p>
+        </div>
+      </div>
+
+      {/* Estadio */}
+      {match.stadium && (
+        <div className="flex items-center gap-1.5">
+          <MapPin className="w-3 h-3 text-slate-600 flex-shrink-0" />
+          <p className="text-[11px] text-slate-500 truncate">{match.stadium}</p>
+        </div>
+      )}
+
+      {/* Estado de predicción */}
+      <div className="mt-auto">
+        {match.userPrediction ? (
+          <div className="flex items-center justify-between bg-slate-700/30 rounded-lg px-3 py-2">
+            <div>
+              <span className="text-xs text-slate-400">Tu predicción</span>
+              {match.userPrediction.penaltyPick && (
+                <p className="text-[10px] text-slate-500">
+                  pen. {match.userPrediction.penaltyPick === "home" ? match.homeTeam : match.awayTeam}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-slate-200 text-sm">
+                {match.userPrediction.predictedHomeGoals} - {match.userPrediction.predictedAwayGoals}
+              </span>
+              {match.isPlayed && (
+                <span className={clsx("text-xs font-bold", ptsText)}>
+                  +{pts}pts
+                </span>
+              )}
+            </div>
+          </div>
+        ) : isClosed && !match.isPlayed ? (
+          <p className="text-[11px] text-slate-600 italic text-center">
+            Predicciones cerradas — menos de 2 hs
+          </p>
+        ) : match.isPlayed ? (
+          <p className="text-[11px] text-slate-600 text-center">Sin predicción</p>
+        ) : (
+          /* Formulario */
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-2">
+              <input
+                type="number" min="0" max="20"
+                value={homeVal}
+                onChange={(e) => onInputChange(match.id, "home", e.target.value)}
+                placeholder="0"
+                className={clsx(
+                  "w-12 text-center bg-slate-700 border border-slate-600 rounded-lg py-1.5",
+                  "text-white font-bold text-base outline-none",
+                  "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                )}
+              />
+              <span className="text-slate-500 font-bold">-</span>
+              <input
+                type="number" min="0" max="20"
+                value={awayVal}
+                onChange={(e) => onInputChange(match.id, "away", e.target.value)}
+                placeholder="0"
+                className={clsx(
+                  "w-12 text-center bg-slate-700 border border-slate-600 rounded-lg py-1.5",
+                  "text-white font-bold text-base outline-none",
+                  "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
+                )}
+              />
+              <button
+                onClick={() => onSubmit(match.id)}
+                disabled={!canPredict || !inputValid || isSubmitting}
+                className={clsx(
+                  "ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition",
+                  "bg-blue-600 hover:bg-blue-500 text-white",
+                  "disabled:opacity-40 disabled:cursor-not-allowed"
+                )}
+              >
+                <Send className="w-3.5 h-3.5" />
+                {isSubmitting ? "..." : "Predecir"}
+              </button>
+            </div>
+            {needsPenaltyPick && (
+              <div className="flex flex-col gap-1.5">
+                <p className="text-[11px] text-slate-400 text-center">¿Quién gana en penales?</p>
+                <div className="flex gap-1.5">
+                  {(["home", "away"] as const).map((side) => {
+                    const teamName = side === "home" ? match.homeTeam : match.awayTeam;
+                    const selected = predictionInput?.penaltyPick === side;
+                    return (
+                      <button
+                        key={side}
+                        onClick={() => onPenaltyPick(match.id, side)}
+                        className={clsx(
+                          "flex-1 py-1.5 rounded-lg text-xs font-semibold transition border",
+                          selected
+                            ? "bg-purple-600/30 border-purple-500/60 text-purple-300"
+                            : "bg-slate-700/60 border-slate-600 text-slate-400 hover:text-white hover:border-slate-500"
+                        )}
+                      >
+                        {teamName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── StatCard ──────────────────────────────────────────────────────────────────
+
+function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: string; color: string }) {
+  return (
+    <div className={`bg-gradient-to-br ${color} p-0.5 rounded-xl`}>
+      <div className="bg-slate-800/85 rounded-xl p-3 sm:p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-slate-400 text-xs">{label}</p>
+            <p className="text-xl sm:text-2xl font-bold text-white mt-1">{value}</p>
+          </div>
+          <div className="text-slate-500">{icon}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
