@@ -6,7 +6,7 @@ import { teamFlagCode } from "../utils/teamFlags";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Calendar, Trophy, Target, TrendingUp, LogOut,
-  AlertCircle, MapPin, Send, Info, CheckCircle2, Clock, Settings, Users,
+  AlertCircle, MapPin, Send, Info, CheckCircle2, Clock, Settings, Users, Pencil, X,
 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -117,6 +117,7 @@ export default function Dashboard() {
   const [selectedPhase, setSelectedPhase] = useState("groups");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [predictionInputs, setPredictionInputs] = useState<Record<string, PredictionInput>>({});
+  const [editingPredictions, setEditingPredictions] = useState<Set<string>>(new Set());
 
   const { data: matchesData, isLoading: matchesLoading } = useQuery({
     queryKey: ["matches", selectedPhase],
@@ -160,11 +161,24 @@ export default function Dashboard() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["matches", selectedPhase] });
       queryClient.invalidateQueries({ queryKey: ["score"] });
-      setPredictionInputs((prev) => {
-        const next = { ...prev };
-        delete next[variables.matchId];
-        return next;
+      setPredictionInputs((prev) => { const next = { ...prev }; delete next[variables.matchId]; return next; });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ predictionId, home, away, penaltyPick }: { predictionId: string; matchId: string; home: number; away: number; penaltyPick?: "home" | "away" }) => {
+      const { data } = await api.patch(`/predictions/${predictionId}`, {
+        predictedHomeGoals: home,
+        predictedAwayGoals: away,
+        penaltyPick: penaltyPick ?? null,
       });
+      return data;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["matches", selectedPhase] });
+      queryClient.invalidateQueries({ queryKey: ["score"] });
+      setPredictionInputs((prev) => { const next = { ...prev }; delete next[variables.matchId]; return next; });
+      setEditingPredictions((prev) => { const next = new Set(prev); next.delete(variables.matchId); return next; });
     },
   });
 
@@ -182,11 +196,29 @@ export default function Dashboard() {
     }));
   };
 
+  const handleEditPrediction = (matchId: string, currentHome: number, currentAway: number, currentPenaltyPick?: string | null) => {
+    setPredictionInputs((prev) => ({
+      ...prev,
+      [matchId]: { home: String(currentHome), away: String(currentAway), penaltyPick: currentPenaltyPick as "home" | "away" | undefined },
+    }));
+    setEditingPredictions((prev) => new Set([...prev, matchId]));
+  };
+
+  const cancelEditPrediction = (matchId: string) => {
+    setPredictionInputs((prev) => { const next = { ...prev }; delete next[matchId]; return next; });
+    setEditingPredictions((prev) => { const next = new Set(prev); next.delete(matchId); return next; });
+  };
+
   const submitPrediction = (matchId: string) => {
     const inputs = predictionInputs[matchId];
     if (inputs?.home === "" || inputs?.home === undefined) return;
     if (inputs?.away === "" || inputs?.away === undefined) return;
-    predictMutation.mutate({ matchId, home: parseInt(inputs.home), away: parseInt(inputs.away), penaltyPick: inputs.penaltyPick });
+    const match = allMatches.find((m) => m.id === matchId);
+    if (match?.userPrediction && editingPredictions.has(matchId)) {
+      updateMutation.mutate({ predictionId: match.userPrediction.id, matchId, home: parseInt(inputs.home), away: parseInt(inputs.away), penaltyPick: inputs.penaltyPick });
+    } else {
+      predictMutation.mutate({ matchId, home: parseInt(inputs.home), away: parseInt(inputs.away), penaltyPick: inputs.penaltyPick });
+    }
   };
 
   const phases = [
@@ -349,7 +381,10 @@ export default function Dashboard() {
                               onInputChange={handlePredictionInput}
                               onPenaltyPick={handlePenaltyPick}
                               onSubmit={submitPrediction}
-                              isSubmitting={predictMutation.isPending && predictMutation.variables?.matchId === match.id}
+                              onEdit={handleEditPrediction}
+                              onCancelEdit={cancelEditPrediction}
+                              isEditing={editingPredictions.has(match.id)}
+                              isSubmitting={(predictMutation.isPending || updateMutation.isPending) && (predictMutation.variables?.matchId === match.id || updateMutation.variables?.matchId === match.id)}
                             />
                           ))}
                         </div>
@@ -372,6 +407,9 @@ export default function Dashboard() {
                               onInputChange={handlePredictionInput}
                               onPenaltyPick={handlePenaltyPick}
                               onSubmit={submitPrediction}
+                              onEdit={handleEditPrediction}
+                              onCancelEdit={cancelEditPrediction}
+                              isEditing={editingPredictions.has(match.id)}
                               isSubmitting={false}
                             />
                           ))}
@@ -400,7 +438,10 @@ export default function Dashboard() {
                           onInputChange={handlePredictionInput}
                           onPenaltyPick={handlePenaltyPick}
                           onSubmit={submitPrediction}
-                          isSubmitting={predictMutation.isPending && predictMutation.variables?.matchId === match.id}
+                          onEdit={handleEditPrediction}
+                          onCancelEdit={cancelEditPrediction}
+                          isEditing={editingPredictions.has(match.id)}
+                          isSubmitting={(predictMutation.isPending || updateMutation.isPending) && (predictMutation.variables?.matchId === match.id || updateMutation.variables?.matchId === match.id)}
                         />
                       ))}
                     </div>
@@ -422,6 +463,9 @@ export default function Dashboard() {
                           onInputChange={handlePredictionInput}
                           onPenaltyPick={handlePenaltyPick}
                           onSubmit={submitPrediction}
+                          onEdit={handleEditPrediction}
+                          onCancelEdit={cancelEditPrediction}
+                          isEditing={editingPredictions.has(match.id)}
                           isSubmitting={false}
                         />
                       ))}
@@ -542,7 +586,10 @@ interface MatchCardProps {
   onInputChange: (matchId: string, side: "home" | "away", value: string) => void;
   onPenaltyPick: (matchId: string, pick: "home" | "away") => void;
   onSubmit: (matchId: string) => void;
+  onEdit: (matchId: string, home: number, away: number, penaltyPick?: string | null) => void;
+  onCancelEdit: (matchId: string) => void;
   isSubmitting: boolean;
+  isEditing: boolean;
 }
 
 function getPtsStyle(pts: number) {
@@ -553,10 +600,10 @@ function getPtsStyle(pts: number) {
   return          { border: "border-slate-700",           text: "text-slate-500" };
 }
 
-function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSubmit, isSubmitting }: MatchCardProps) {
+function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSubmit, onEdit, onCancelEdit, isSubmitting, isEditing }: MatchCardProps) {
   const cutoff = new Date(new Date(match.scheduledDate).getTime() - 2 * 60 * 60 * 1000);
   const isClosed = new Date() > cutoff;
-  const canPredict = !match.isPlayed && !match.userPrediction && !isClosed;
+  const canPredict = !match.isPlayed && (!match.userPrediction || isEditing) && !isClosed;
   const isKnockout = !match.group;
 
   const homeVal = predictionInput?.home ?? "";
@@ -627,7 +674,7 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
 
       {/* Estado de predicción */}
       <div className="mt-auto">
-        {match.userPrediction ? (
+        {match.userPrediction && !isEditing ? (
           <div className="flex items-center justify-between bg-slate-700/30 rounded-lg px-3 py-2">
             <div>
               <span className="text-xs text-slate-400">Tu predicción</span>
@@ -646,9 +693,18 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
                   +{pts}pts
                 </span>
               )}
+              {!match.isPlayed && !isClosed && (
+                <button
+                  onClick={() => onEdit(match.id, match.userPrediction!.predictedHomeGoals, match.userPrediction!.predictedAwayGoals, match.userPrediction!.penaltyPick)}
+                  className="p-1 rounded text-slate-500 hover:text-blue-400 hover:bg-blue-500/10 transition"
+                  title="Editar predicción"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
-        ) : isClosed && !match.isPlayed ? (
+        ) : isClosed && !match.isPlayed && !isEditing ? (
           <p className="text-[11px] text-slate-600 italic text-center">
             Predicciones cerradas — menos de 2 hs
           </p>
@@ -657,6 +713,14 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
         ) : (
           /* Formulario */
           <div className="flex flex-col gap-2">
+            {isEditing && (
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-[11px] text-blue-400 font-medium">Editando predicción</span>
+                <button onClick={() => onCancelEdit(match.id)} className="text-slate-500 hover:text-slate-300 transition">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <div className="flex items-center gap-2">
               <input
                 type="number" min="0" max="20"
@@ -686,12 +750,12 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
                 disabled={!canPredict || !inputValid || isSubmitting}
                 className={clsx(
                   "ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition",
-                  "bg-blue-600 hover:bg-blue-500 text-white",
-                  "disabled:opacity-40 disabled:cursor-not-allowed"
+                  isEditing ? "bg-green-600 hover:bg-green-500" : "bg-blue-600 hover:bg-blue-500",
+                  "text-white disabled:opacity-40 disabled:cursor-not-allowed"
                 )}
               >
                 <Send className="w-3.5 h-3.5" />
-                {isSubmitting ? "..." : "Predecir"}
+                {isSubmitting ? "..." : isEditing ? "Guardar" : "Predecir"}
               </button>
             </div>
             {needsPenaltyPick && (
