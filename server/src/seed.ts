@@ -4,482 +4,481 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 // ============================================================================
-// DATOS REALES - MUNDIAL 2026 USA/CANADA/MEXICO
+// FIXTURE OFICIAL — MUNDIAL 2026 USA/CANADA/MEXICO
 // Fase de Grupos — 72 partidos
+// Fuente: FIFA.com (mayo 2026)
+// Horarios en UTC (convertidos desde hora Argentina UTC-3)
 //
 // GRUPOS:
-//   A: USA, Ecuador, Albania, Nigeria
-//   B: Mexico, Venezuela, Polonia, Sudáfrica
-//   C: Canadá, Uruguay, Escocia, Australia
-//   D: Brasil, Panamá, Serbia, Japón
-//   E: Argentina, Honduras, Turquía, Marruecos
-//   F: Colombia, Jamaica, España, Arabia Saudita
-//   G: Alemania, Bélgica, Corea del Sur, Camerún
-//   H: Francia, Portugal, Costa de Marfil, Iraq
-//   I: Inglaterra, Países Bajos, Senegal, Qatar
-//   J: Italia, Croacia, Irán, Nueva Zelanda
-//   K: Ucrania, Austria, Egipto, Uzbekistán
-//   L: Túnez, Argelia, Guatemala, Indonesia
-//
-// Nota: Datos estimados basados en el sorteo FIFA de diciembre 2024.
-// Los horarios son UTC. Los estadios pueden diferir del calendario oficial.
+//   A: México · Sudáfrica · República de Corea · Chequia
+//   B: Canadá · Bosnia y Herzegovina · Catar · Suiza
+//   C: Brasil · Marruecos · Haití · Escocia
+//   D: EE. UU. · Paraguay · Australia · Turquía
+//   E: Alemania · Curazao · Costa de Marfil · Ecuador
+//   F: Países Bajos · Japón · Suecia · Túnez
+//   G: Bélgica · Egipto · RI de Irán · Nueva Zelanda
+//   H: España · Islas de Cabo Verde · Arabia Saudí · Uruguay
+//   I: Francia · Senegal · Irak · Noruega
+//   J: Argentina · Argelia · Austria · Jordania
+//   K: Portugal · RD Congo · Uzbekistán · Colombia
+//   L: Inglaterra · Croacia · Ghana · Panamá
 // ============================================================================
 
 const groupMatches = [
-  // ─── GRUPO A: USA · Ecuador · Albania · Nigeria ───────────────────────
-  {
-    homeTeam: "USA", awayTeam: "Ecuador",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-11T21:00:00Z"),
-    stadium: "MetLife Stadium, East Rutherford, NJ",
-  },
-  {
-    homeTeam: "Albania", awayTeam: "Nigeria",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-11T18:00:00Z"),
-    stadium: "Rose Bowl, Pasadena, CA",
-  },
-  {
-    homeTeam: "USA", awayTeam: "Albania",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-19T21:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-  {
-    homeTeam: "Ecuador", awayTeam: "Nigeria",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-19T18:00:00Z"),
-    stadium: "Hard Rock Stadium, Miami, FL",
-  },
-  {
-    homeTeam: "USA", awayTeam: "Nigeria",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-26T01:00:00Z"),
-    stadium: "Levi's Stadium, Santa Clara, CA",
-  },
-  {
-    homeTeam: "Ecuador", awayTeam: "Albania",
-    phase: "groups", group: "A",
-    scheduledDate: new Date("2026-06-26T01:00:00Z"),
-    stadium: "NRG Stadium, Houston, TX",
-  },
-
-  // ─── GRUPO B: México · Venezuela · Polonia · Sudáfrica ─────────────────
-  {
-    homeTeam: "México", awayTeam: "Polonia",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-12T02:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
-  },
-  {
-    homeTeam: "Venezuela", awayTeam: "Sudáfrica",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-12T23:00:00Z"),
-    stadium: "Estadio Akron, Guadalajara",
-  },
-  {
-    homeTeam: "México", awayTeam: "Venezuela",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-20T02:00:00Z"),
-    stadium: "Estadio BBVA, Monterrey",
-  },
-  {
-    homeTeam: "Polonia", awayTeam: "Sudáfrica",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-20T23:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
-  },
+  // ─── GRUPO A: México · Sudáfrica · República de Corea · Chequia ───────────
   {
     homeTeam: "México", awayTeam: "Sudáfrica",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-27T02:00:00Z"),
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-11T19:00:00Z"),
+    stadium: "Estadio Azteca, Ciudad de México",
+  },
+  {
+    homeTeam: "República de Corea", awayTeam: "Chequia",
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-12T02:00:00Z"),
     stadium: "Estadio Akron, Guadalajara",
   },
   {
-    homeTeam: "Polonia", awayTeam: "Venezuela",
-    phase: "groups", group: "B",
-    scheduledDate: new Date("2026-06-27T02:00:00Z"),
+    homeTeam: "Chequia", awayTeam: "Sudáfrica",
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-18T16:00:00Z"),
+    stadium: "Mercedes-Benz Stadium, Atlanta",
+  },
+  {
+    homeTeam: "México", awayTeam: "República de Corea",
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-19T01:00:00Z"),
+    stadium: "Estadio Akron, Guadalajara",
+  },
+  {
+    homeTeam: "Chequia", awayTeam: "México",
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-25T01:00:00Z"),
+    stadium: "Estadio Azteca, Ciudad de México",
+  },
+  {
+    homeTeam: "Sudáfrica", awayTeam: "República de Corea",
+    phase: "groups", group: "A",
+    scheduledDate: new Date("2026-06-25T01:00:00Z"),
     stadium: "Estadio BBVA, Monterrey",
   },
 
-  // ─── GRUPO C: Canadá · Uruguay · Escocia · Australia ───────────────────
+  // ─── GRUPO B: Canadá · Bosnia y Herzegovina · Catar · Suiza ──────────────
   {
-    homeTeam: "Canadá", awayTeam: "Escocia",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-13T01:00:00Z"),
+    homeTeam: "Canadá", awayTeam: "Bosnia y Herzegovina",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-12T19:00:00Z"),
     stadium: "BMO Field, Toronto",
   },
   {
-    homeTeam: "Uruguay", awayTeam: "Australia",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-13T03:00:00Z"),
+    homeTeam: "Catar", awayTeam: "Suiza",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-13T19:00:00Z"),
+    stadium: "Levi's Stadium, Santa Clara",
+  },
+  {
+    homeTeam: "Suiza", awayTeam: "Bosnia y Herzegovina",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-18T19:00:00Z"),
+    stadium: "SoFi Stadium, Los Ángeles",
+  },
+  {
+    homeTeam: "Canadá", awayTeam: "Catar",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-18T22:00:00Z"),
     stadium: "BC Place, Vancouver",
   },
   {
-    homeTeam: "Canadá", awayTeam: "Uruguay",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-21T03:00:00Z"),
+    homeTeam: "Suiza", awayTeam: "Canadá",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-24T19:00:00Z"),
     stadium: "BC Place, Vancouver",
   },
   {
-    homeTeam: "Escocia", awayTeam: "Australia",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-21T01:00:00Z"),
-    stadium: "BMO Field, Toronto",
-  },
-  {
-    homeTeam: "Canadá", awayTeam: "Australia",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-28T02:00:00Z"),
-    stadium: "BMO Field, Toronto",
-  },
-  {
-    homeTeam: "Escocia", awayTeam: "Uruguay",
-    phase: "groups", group: "C",
-    scheduledDate: new Date("2026-06-28T02:00:00Z"),
-    stadium: "BC Place, Vancouver",
+    homeTeam: "Bosnia y Herzegovina", awayTeam: "Catar",
+    phase: "groups", group: "B",
+    scheduledDate: new Date("2026-06-24T19:00:00Z"),
+    stadium: "Lumen Field, Seattle",
   },
 
-  // ─── GRUPO D: Brasil · Panamá · Serbia · Japón ──────────────────────────
+  // ─── GRUPO C: Brasil · Marruecos · Haití · Escocia ───────────────────────
   {
-    homeTeam: "Brasil", awayTeam: "Serbia",
-    phase: "groups", group: "D",
+    homeTeam: "Brasil", awayTeam: "Marruecos",
+    phase: "groups", group: "C",
+    scheduledDate: new Date("2026-06-13T22:00:00Z"),
+    stadium: "MetLife Stadium, East Rutherford",
+  },
+  {
+    homeTeam: "Haití", awayTeam: "Escocia",
+    phase: "groups", group: "C",
     scheduledDate: new Date("2026-06-14T01:00:00Z"),
-    stadium: "Gillette Stadium, Foxborough, MA",
+    stadium: "Gillette Stadium, Foxborough",
   },
   {
-    homeTeam: "Japón", awayTeam: "Panamá",
+    homeTeam: "Escocia", awayTeam: "Marruecos",
+    phase: "groups", group: "C",
+    scheduledDate: new Date("2026-06-19T22:00:00Z"),
+    stadium: "Gillette Stadium, Foxborough",
+  },
+  {
+    homeTeam: "Brasil", awayTeam: "Haití",
+    phase: "groups", group: "C",
+    scheduledDate: new Date("2026-06-20T00:30:00Z"),
+    stadium: "Lincoln Financial Field, Philadelphia",
+  },
+  {
+    homeTeam: "Escocia", awayTeam: "Brasil",
+    phase: "groups", group: "C",
+    scheduledDate: new Date("2026-06-24T22:00:00Z"),
+    stadium: "Hard Rock Stadium, Miami",
+  },
+  {
+    homeTeam: "Marruecos", awayTeam: "Haití",
+    phase: "groups", group: "C",
+    scheduledDate: new Date("2026-06-24T22:00:00Z"),
+    stadium: "Mercedes-Benz Stadium, Atlanta",
+  },
+
+  // ─── GRUPO D: EE. UU. · Paraguay · Australia · Turquía ───────────────────
+  {
+    homeTeam: "EE. UU.", awayTeam: "Paraguay",
     phase: "groups", group: "D",
-    scheduledDate: new Date("2026-06-14T21:00:00Z"),
-    stadium: "Lumen Field, Seattle, WA",
+    scheduledDate: new Date("2026-06-13T01:00:00Z"),
+    stadium: "SoFi Stadium, Los Ángeles",
   },
   {
-    homeTeam: "Brasil", awayTeam: "Japón",
+    homeTeam: "Australia", awayTeam: "Turquía",
     phase: "groups", group: "D",
-    scheduledDate: new Date("2026-06-22T01:00:00Z"),
-    stadium: "Lincoln Financial Field, Philadelphia, PA",
-  },
-  {
-    homeTeam: "Serbia", awayTeam: "Panamá",
-    phase: "groups", group: "D",
-    scheduledDate: new Date("2026-06-22T22:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
-  },
-  {
-    homeTeam: "Brasil", awayTeam: "Panamá",
-    phase: "groups", group: "D",
-    scheduledDate: new Date("2026-06-29T02:00:00Z"),
-    stadium: "NRG Stadium, Houston, TX",
-  },
-  {
-    homeTeam: "Serbia", awayTeam: "Japón",
-    phase: "groups", group: "D",
-    scheduledDate: new Date("2026-06-29T02:00:00Z"),
-    stadium: "MetLife Stadium, East Rutherford, NJ",
-  },
-
-  // ─── GRUPO E: Argentina · Honduras · Turquía · Marruecos ───────────────
-  {
-    homeTeam: "Argentina", awayTeam: "Marruecos",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-06-15T01:00:00Z"),
-    stadium: "Hard Rock Stadium, Miami, FL",
-  },
-  {
-    homeTeam: "Turquía", awayTeam: "Honduras",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-06-15T22:00:00Z"),
-    stadium: "Rose Bowl, Pasadena, CA",
-  },
-  {
-    homeTeam: "Argentina", awayTeam: "Turquía",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-06-23T01:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-  {
-    homeTeam: "Marruecos", awayTeam: "Honduras",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-06-23T23:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
-  },
-  {
-    homeTeam: "Argentina", awayTeam: "Honduras",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-07-01T02:00:00Z"),
-    stadium: "Gillette Stadium, Foxborough, MA",
-  },
-  {
-    homeTeam: "Marruecos", awayTeam: "Turquía",
-    phase: "groups", group: "E",
-    scheduledDate: new Date("2026-07-01T02:00:00Z"),
-    stadium: "NRG Stadium, Houston, TX",
-  },
-
-  // ─── GRUPO F: Colombia · Jamaica · España · Arabia Saudita ─────────────
-  {
-    homeTeam: "España", awayTeam: "Arabia Saudita",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-12T03:00:00Z"),
-    stadium: "Lumen Field, Seattle, WA",
-  },
-  {
-    homeTeam: "Colombia", awayTeam: "Jamaica",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-12T23:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
-  },
-  {
-    homeTeam: "España", awayTeam: "Colombia",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-20T01:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-  {
-    homeTeam: "Arabia Saudita", awayTeam: "Jamaica",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-20T21:00:00Z"),
-    stadium: "Gillette Stadium, Foxborough, MA",
-  },
-  {
-    homeTeam: "España", awayTeam: "Jamaica",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-27T03:00:00Z"),
-    stadium: "Levi's Stadium, Santa Clara, CA",
-  },
-  {
-    homeTeam: "Arabia Saudita", awayTeam: "Colombia",
-    phase: "groups", group: "F",
-    scheduledDate: new Date("2026-06-27T03:00:00Z"),
-    stadium: "Lincoln Financial Field, Philadelphia, PA",
-  },
-
-  // ─── GRUPO G: Alemania · Bélgica · Corea del Sur · Camerún ────────────
-  {
-    homeTeam: "Alemania", awayTeam: "Camerún",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-13T02:00:00Z"),
-    stadium: "MetLife Stadium, East Rutherford, NJ",
-  },
-  {
-    homeTeam: "Bélgica", awayTeam: "Corea del Sur",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-13T23:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-  {
-    homeTeam: "Alemania", awayTeam: "Corea del Sur",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-21T03:00:00Z"),
-    stadium: "Levi's Stadium, Santa Clara, CA",
-  },
-  {
-    homeTeam: "Bélgica", awayTeam: "Camerún",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-21T22:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
-  },
-  {
-    homeTeam: "Alemania", awayTeam: "Bélgica",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-28T04:00:00Z"),
-    stadium: "Rose Bowl, Pasadena, CA",
-  },
-  {
-    homeTeam: "Corea del Sur", awayTeam: "Camerún",
-    phase: "groups", group: "G",
-    scheduledDate: new Date("2026-06-28T04:00:00Z"),
-    stadium: "Hard Rock Stadium, Miami, FL",
-  },
-
-  // ─── GRUPO H: Francia · Portugal · Costa de Marfil · Iraq ─────────────
-  {
-    homeTeam: "Francia", awayTeam: "Iraq",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-14T03:00:00Z"),
-    stadium: "Rose Bowl, Pasadena, CA",
-  },
-  {
-    homeTeam: "Portugal", awayTeam: "Costa de Marfil",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-14T21:00:00Z"),
-    stadium: "MetLife Stadium, East Rutherford, NJ",
-  },
-  {
-    homeTeam: "Francia", awayTeam: "Costa de Marfil",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-22T03:00:00Z"),
-    stadium: "Lumen Field, Seattle, WA",
-  },
-  {
-    homeTeam: "Portugal", awayTeam: "Iraq",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-22T23:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
-  },
-  {
-    homeTeam: "Francia", awayTeam: "Portugal",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-29T02:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-  {
-    homeTeam: "Iraq", awayTeam: "Costa de Marfil",
-    phase: "groups", group: "H",
-    scheduledDate: new Date("2026-06-29T02:00:00Z"),
-    stadium: "Estadio Akron, Guadalajara",
-  },
-
-  // ─── GRUPO I: Inglaterra · Países Bajos · Senegal · Qatar ─────────────
-  {
-    homeTeam: "Inglaterra", awayTeam: "Senegal",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-15T22:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
-  },
-  {
-    homeTeam: "Países Bajos", awayTeam: "Qatar",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-15T01:00:00Z"),
-    stadium: "Lincoln Financial Field, Philadelphia, PA",
-  },
-  {
-    homeTeam: "Inglaterra", awayTeam: "Países Bajos",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-23T02:00:00Z"),
-    stadium: "MetLife Stadium, East Rutherford, NJ",
-  },
-  {
-    homeTeam: "Senegal", awayTeam: "Qatar",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-23T03:00:00Z"),
-    stadium: "Lumen Field, Seattle, WA",
-  },
-  {
-    homeTeam: "Inglaterra", awayTeam: "Qatar",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-30T04:00:00Z"),
-    stadium: "Rose Bowl, Pasadena, CA",
-  },
-  {
-    homeTeam: "Países Bajos", awayTeam: "Senegal",
-    phase: "groups", group: "I",
-    scheduledDate: new Date("2026-06-30T04:00:00Z"),
-    stadium: "AT&T Stadium, Arlington, TX",
-  },
-
-  // ─── GRUPO J: Italia · Croacia · Irán · Nueva Zelanda ─────────────────
-  {
-    homeTeam: "Italia", awayTeam: "Nueva Zelanda",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-11T21:00:00Z"),
-    stadium: "Hard Rock Stadium, Miami, FL",
-  },
-  {
-    homeTeam: "Croacia", awayTeam: "Irán",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-11T23:00:00Z"),
-    stadium: "NRG Stadium, Houston, TX",
-  },
-  {
-    homeTeam: "Italia", awayTeam: "Irán",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-19T03:00:00Z"),
+    scheduledDate: new Date("2026-06-14T04:00:00Z"),
     stadium: "BC Place, Vancouver",
   },
   {
-    homeTeam: "Croacia", awayTeam: "Nueva Zelanda",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-19T21:00:00Z"),
+    homeTeam: "EE. UU.", awayTeam: "Australia",
+    phase: "groups", group: "D",
+    scheduledDate: new Date("2026-06-19T19:00:00Z"),
+    stadium: "Lumen Field, Seattle",
+  },
+  {
+    homeTeam: "Turquía", awayTeam: "Paraguay",
+    phase: "groups", group: "D",
+    scheduledDate: new Date("2026-06-20T03:00:00Z"),
+    stadium: "Levi's Stadium, Santa Clara",
+  },
+  {
+    homeTeam: "Turquía", awayTeam: "EE. UU.",
+    phase: "groups", group: "D",
+    scheduledDate: new Date("2026-06-26T02:00:00Z"),
+    stadium: "SoFi Stadium, Los Ángeles",
+  },
+  {
+    homeTeam: "Paraguay", awayTeam: "Australia",
+    phase: "groups", group: "D",
+    scheduledDate: new Date("2026-06-26T02:00:00Z"),
+    stadium: "Levi's Stadium, Santa Clara",
+  },
+
+  // ─── GRUPO E: Alemania · Curazao · Costa de Marfil · Ecuador ─────────────
+  {
+    homeTeam: "Alemania", awayTeam: "Curazao",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-14T17:00:00Z"),
+    stadium: "NRG Stadium, Houston",
+  },
+  {
+    homeTeam: "Costa de Marfil", awayTeam: "Ecuador",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-14T23:00:00Z"),
+    stadium: "Lincoln Financial Field, Philadelphia",
+  },
+  {
+    homeTeam: "Alemania", awayTeam: "Costa de Marfil",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-20T20:00:00Z"),
     stadium: "BMO Field, Toronto",
   },
   {
-    homeTeam: "Italia", awayTeam: "Croacia",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-26T22:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
+    homeTeam: "Ecuador", awayTeam: "Curazao",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-21T00:00:00Z"),
+    stadium: "Arrowhead Stadium, Kansas City",
   },
   {
-    homeTeam: "Nueva Zelanda", awayTeam: "Irán",
-    phase: "groups", group: "J",
-    scheduledDate: new Date("2026-06-26T22:00:00Z"),
-    stadium: "Gillette Stadium, Foxborough, MA",
-  },
-
-  // ─── GRUPO K: Ucrania · Austria · Egipto · Uzbekistán ─────────────────
-  {
-    homeTeam: "Ucrania", awayTeam: "Uzbekistán",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-12T01:00:00Z"),
-    stadium: "Gillette Stadium, Foxborough, MA",
+    homeTeam: "Curazao", awayTeam: "Costa de Marfil",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-25T20:00:00Z"),
+    stadium: "Lincoln Financial Field, Philadelphia",
   },
   {
-    homeTeam: "Austria", awayTeam: "Egipto",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-12T22:00:00Z"),
-    stadium: "Arrowhead Stadium, Kansas City, MO",
-  },
-  {
-    homeTeam: "Ucrania", awayTeam: "Egipto",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-20T03:00:00Z"),
-    stadium: "Lumen Field, Seattle, WA",
-  },
-  {
-    homeTeam: "Austria", awayTeam: "Uzbekistán",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-20T21:00:00Z"),
-    stadium: "Lincoln Financial Field, Philadelphia, PA",
-  },
-  {
-    homeTeam: "Ucrania", awayTeam: "Austria",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-27T23:00:00Z"),
-    stadium: "NRG Stadium, Houston, TX",
-  },
-  {
-    homeTeam: "Egipto", awayTeam: "Uzbekistán",
-    phase: "groups", group: "K",
-    scheduledDate: new Date("2026-06-27T23:00:00Z"),
-    stadium: "Hard Rock Stadium, Miami, FL",
+    homeTeam: "Ecuador", awayTeam: "Alemania",
+    phase: "groups", group: "E",
+    scheduledDate: new Date("2026-06-25T20:00:00Z"),
+    stadium: "MetLife Stadium, East Rutherford",
   },
 
-  // ─── GRUPO L: Túnez · Argelia · Guatemala · Indonesia ─────────────────
+  // ─── GRUPO F: Países Bajos · Japón · Suecia · Túnez ─────────────────────
   {
-    homeTeam: "Argelia", awayTeam: "Guatemala",
-    phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-13T01:00:00Z"),
-    stadium: "Lincoln Financial Field, Philadelphia, PA",
+    homeTeam: "Países Bajos", awayTeam: "Japón",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-14T20:00:00Z"),
+    stadium: "AT&T Stadium, Arlington",
   },
   {
-    homeTeam: "Túnez", awayTeam: "Indonesia",
-    phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-13T23:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
-  },
-  {
-    homeTeam: "Argelia", awayTeam: "Túnez",
-    phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-21T02:00:00Z"),
+    homeTeam: "Suecia", awayTeam: "Túnez",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-15T02:00:00Z"),
     stadium: "Estadio BBVA, Monterrey",
   },
   {
-    homeTeam: "Guatemala", awayTeam: "Indonesia",
-    phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-21T23:00:00Z"),
+    homeTeam: "Países Bajos", awayTeam: "Suecia",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-20T17:00:00Z"),
+    stadium: "NRG Stadium, Houston",
+  },
+  {
+    homeTeam: "Túnez", awayTeam: "Japón",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-21T04:00:00Z"),
+    stadium: "Estadio BBVA, Monterrey",
+  },
+  {
+    homeTeam: "Japón", awayTeam: "Suecia",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-25T23:00:00Z"),
+    stadium: "AT&T Stadium, Arlington",
+  },
+  {
+    homeTeam: "Túnez", awayTeam: "Países Bajos",
+    phase: "groups", group: "F",
+    scheduledDate: new Date("2026-06-25T23:00:00Z"),
+    stadium: "Arrowhead Stadium, Kansas City",
+  },
+
+  // ─── GRUPO G: Bélgica · Egipto · RI de Irán · Nueva Zelanda ──────────────
+  {
+    homeTeam: "Bélgica", awayTeam: "Egipto",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-15T19:00:00Z"),
+    stadium: "Lumen Field, Seattle",
+  },
+  {
+    homeTeam: "RI de Irán", awayTeam: "Nueva Zelanda",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-16T01:00:00Z"),
+    stadium: "SoFi Stadium, Los Ángeles",
+  },
+  {
+    homeTeam: "Bélgica", awayTeam: "RI de Irán",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-21T19:00:00Z"),
+    stadium: "SoFi Stadium, Los Ángeles",
+  },
+  {
+    homeTeam: "Nueva Zelanda", awayTeam: "Egipto",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-22T01:00:00Z"),
+    stadium: "BC Place, Vancouver",
+  },
+  {
+    homeTeam: "Egipto", awayTeam: "RI de Irán",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-27T03:00:00Z"),
+    stadium: "Lumen Field, Seattle",
+  },
+  {
+    homeTeam: "Nueva Zelanda", awayTeam: "Bélgica",
+    phase: "groups", group: "G",
+    scheduledDate: new Date("2026-06-27T03:00:00Z"),
+    stadium: "BC Place, Vancouver",
+  },
+
+  // ─── GRUPO H: España · Islas de Cabo Verde · Arabia Saudí · Uruguay ───────
+  {
+    homeTeam: "España", awayTeam: "Islas de Cabo Verde",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-15T16:00:00Z"),
+    stadium: "Mercedes-Benz Stadium, Atlanta",
+  },
+  {
+    homeTeam: "Arabia Saudí", awayTeam: "Uruguay",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-15T22:00:00Z"),
+    stadium: "Hard Rock Stadium, Miami",
+  },
+  {
+    homeTeam: "España", awayTeam: "Arabia Saudí",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-21T16:00:00Z"),
+    stadium: "Mercedes-Benz Stadium, Atlanta",
+  },
+  {
+    homeTeam: "Uruguay", awayTeam: "Islas de Cabo Verde",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-21T22:00:00Z"),
+    stadium: "Hard Rock Stadium, Miami",
+  },
+  {
+    homeTeam: "Islas de Cabo Verde", awayTeam: "Arabia Saudí",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-27T00:00:00Z"),
+    stadium: "NRG Stadium, Houston",
+  },
+  {
+    homeTeam: "Uruguay", awayTeam: "España",
+    phase: "groups", group: "H",
+    scheduledDate: new Date("2026-06-27T00:00:00Z"),
+    stadium: "Estadio Akron, Guadalajara",
+  },
+
+  // ─── GRUPO I: Francia · Senegal · Irak · Noruega ─────────────────────────
+  {
+    homeTeam: "Francia", awayTeam: "Senegal",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-16T19:00:00Z"),
+    stadium: "MetLife Stadium, East Rutherford",
+  },
+  {
+    homeTeam: "Irak", awayTeam: "Noruega",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-16T22:00:00Z"),
+    stadium: "Gillette Stadium, Foxborough",
+  },
+  {
+    homeTeam: "Francia", awayTeam: "Irak",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-22T21:00:00Z"),
+    stadium: "Lincoln Financial Field, Philadelphia",
+  },
+  {
+    homeTeam: "Noruega", awayTeam: "Senegal",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-23T00:00:00Z"),
+    stadium: "MetLife Stadium, East Rutherford",
+  },
+  {
+    homeTeam: "Noruega", awayTeam: "Francia",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-26T19:00:00Z"),
+    stadium: "Gillette Stadium, Foxborough",
+  },
+  {
+    homeTeam: "Senegal", awayTeam: "Irak",
+    phase: "groups", group: "I",
+    scheduledDate: new Date("2026-06-26T19:00:00Z"),
+    stadium: "BMO Field, Toronto",
+  },
+
+  // ─── GRUPO J: Argentina · Argelia · Austria · Jordania ───────────────────
+  {
+    homeTeam: "Argentina", awayTeam: "Argelia",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-17T01:00:00Z"),
+    stadium: "Arrowhead Stadium, Kansas City",
+  },
+  {
+    homeTeam: "Austria", awayTeam: "Jordania",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-17T04:00:00Z"),
+    stadium: "Levi's Stadium, Santa Clara",
+  },
+  {
+    homeTeam: "Argentina", awayTeam: "Austria",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-22T17:00:00Z"),
+    stadium: "AT&T Stadium, Arlington",
+  },
+  {
+    homeTeam: "Jordania", awayTeam: "Argelia",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-23T03:00:00Z"),
+    stadium: "Levi's Stadium, Santa Clara",
+  },
+  {
+    homeTeam: "Argelia", awayTeam: "Austria",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-28T02:00:00Z"),
+    stadium: "Arrowhead Stadium, Kansas City",
+  },
+  {
+    homeTeam: "Jordania", awayTeam: "Argentina",
+    phase: "groups", group: "J",
+    scheduledDate: new Date("2026-06-28T02:00:00Z"),
+    stadium: "AT&T Stadium, Arlington",
+  },
+
+  // ─── GRUPO K: Portugal · RD Congo · Uzbekistán · Colombia ────────────────
+  {
+    homeTeam: "Portugal", awayTeam: "RD Congo",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-17T17:00:00Z"),
+    stadium: "NRG Stadium, Houston",
+  },
+  {
+    homeTeam: "Uzbekistán", awayTeam: "Colombia",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-18T02:00:00Z"),
+    stadium: "Estadio Azteca, Ciudad de México",
+  },
+  {
+    homeTeam: "Portugal", awayTeam: "Uzbekistán",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-23T17:00:00Z"),
+    stadium: "NRG Stadium, Houston",
+  },
+  {
+    homeTeam: "Colombia", awayTeam: "RD Congo",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-24T02:00:00Z"),
     stadium: "Estadio Akron, Guadalajara",
   },
   {
-    homeTeam: "Argelia", awayTeam: "Indonesia",
-    phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-28T02:00:00Z"),
-    stadium: "Estadio BBVA, Monterrey",
+    homeTeam: "Colombia", awayTeam: "Portugal",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-27T23:30:00Z"),
+    stadium: "Hard Rock Stadium, Miami",
   },
   {
-    homeTeam: "Túnez", awayTeam: "Guatemala",
+    homeTeam: "RD Congo", awayTeam: "Uzbekistán",
+    phase: "groups", group: "K",
+    scheduledDate: new Date("2026-06-27T23:30:00Z"),
+    stadium: "Mercedes-Benz Stadium, Atlanta",
+  },
+
+  // ─── GRUPO L: Inglaterra · Croacia · Ghana · Panamá ──────────────────────
+  {
+    homeTeam: "Inglaterra", awayTeam: "Croacia",
     phase: "groups", group: "L",
-    scheduledDate: new Date("2026-06-28T02:00:00Z"),
-    stadium: "Estadio Azteca, Ciudad de México",
+    scheduledDate: new Date("2026-06-17T20:00:00Z"),
+    stadium: "AT&T Stadium, Arlington",
+  },
+  {
+    homeTeam: "Ghana", awayTeam: "Panamá",
+    phase: "groups", group: "L",
+    scheduledDate: new Date("2026-06-17T23:00:00Z"),
+    stadium: "BMO Field, Toronto",
+  },
+  {
+    homeTeam: "Inglaterra", awayTeam: "Ghana",
+    phase: "groups", group: "L",
+    scheduledDate: new Date("2026-06-23T20:00:00Z"),
+    stadium: "Gillette Stadium, Foxborough",
+  },
+  {
+    homeTeam: "Panamá", awayTeam: "Croacia",
+    phase: "groups", group: "L",
+    scheduledDate: new Date("2026-06-23T23:00:00Z"),
+    stadium: "BMO Field, Toronto",
+  },
+  {
+    homeTeam: "Panamá", awayTeam: "Inglaterra",
+    phase: "groups", group: "L",
+    scheduledDate: new Date("2026-06-27T21:00:00Z"),
+    stadium: "MetLife Stadium, East Rutherford",
+  },
+  {
+    homeTeam: "Croacia", awayTeam: "Ghana",
+    phase: "groups", group: "L",
+    scheduledDate: new Date("2026-06-27T21:00:00Z"),
+    stadium: "Lincoln Financial Field, Philadelphia",
   },
 ];
 
