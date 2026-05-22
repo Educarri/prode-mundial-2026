@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import {
-  Mail, Lock, User, AlertCircle, Loader, X,
+  Mail, Lock, User, AlertCircle, Loader, X, Eye, EyeOff,
   Trophy, Target, Users, Shield, ChevronRight, Star,
 } from "lucide-react";
 import clsx from "clsx";
@@ -23,6 +23,8 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
   const [form, setForm] = useState({ email: "", username: "", password: "", confirmPassword: "" });
   const [consents, setConsents] = useState({ age: false, terms: false });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const handleField = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
@@ -35,6 +37,8 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
     setForm({ email: "", username: "", password: "", confirmPassword: "" });
     setConsents({ age: false, terms: false });
     setFieldErrors({});
+    setShowPassword(false);
+    setShowConfirm(false);
     clearError();
   };
 
@@ -147,14 +151,17 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
             <div className="relative">
               <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
               <input
-                name="password" type="password" value={form.password} onChange={handleField}
+                name="password" type={showPassword ? "text" : "password"} value={form.password} onChange={handleField}
                 placeholder="••••••••" disabled={isLoading}
                 className={clsx(
-                  "w-full pl-9 pr-3 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
+                  "w-full pl-9 pr-10 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
                   "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
                   fieldErrors.password ? "border-red-500" : "border-slate-600"
                 )}
               />
+              <button type="button" onClick={() => setShowPassword((p) => !p)} className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 transition">
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
             {fieldErrors.password
               ? <p className="mt-1 text-xs text-red-400">{fieldErrors.password}</p>
@@ -169,14 +176,17 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
               <div className="relative">
                 <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
                 <input
-                  name="confirmPassword" type="password" value={form.confirmPassword} onChange={handleField}
+                  name="confirmPassword" type={showConfirm ? "text" : "password"} value={form.confirmPassword} onChange={handleField}
                   placeholder="••••••••" disabled={isLoading}
                   className={clsx(
-                    "w-full pl-9 pr-3 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
+                    "w-full pl-9 pr-10 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
                     "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
                     fieldErrors.confirmPassword ? "border-red-500" : "border-slate-600"
                   )}
                 />
+                <button type="button" onClick={() => setShowConfirm((p) => !p)} className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 transition">
+                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
               {fieldErrors.confirmPassword && <p className="mt-1 text-xs text-red-400">{fieldErrors.confirmPassword}</p>}
             </div>
