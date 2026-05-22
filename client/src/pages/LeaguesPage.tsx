@@ -81,7 +81,7 @@ export default function LeaguesPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
           <Link to="/dashboard" className="flex items-center gap-2 text-slate-400 hover:text-white transition text-sm font-medium">
             <ArrowLeft className="w-4 h-4" />
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </Link>
           <div className="w-px h-5 bg-slate-700" />
           <div className="flex items-center gap-2">

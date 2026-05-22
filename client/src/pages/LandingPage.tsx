@@ -77,7 +77,7 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
         </button>
 
         {/* Header */}
-        <div className="px-8 pt-8 pb-6 border-b border-slate-700">
+        <div className="px-5 sm:px-8 pt-6 sm:pt-8 pb-5 sm:pb-6 border-b border-slate-700">
           <div className="flex gap-1 bg-slate-700/60 p-1 rounded-lg mb-1">
             {(["login", "register"] as AuthMode[]).map((m) => (
               <button
@@ -95,7 +95,7 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="px-8 py-6 space-y-4">
+        <form onSubmit={handleSubmit} className="px-5 sm:px-8 py-5 sm:py-6 space-y-4">
           {error && (
             <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />

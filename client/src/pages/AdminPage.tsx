@@ -320,11 +320,11 @@ export default function AdminPage() {
             </div>
           ) : (
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl overflow-hidden">
-              <div className="grid grid-cols-[1fr_auto_auto_auto] gap-0 text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-2.5 border-b border-slate-700">
+              <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_auto_auto] gap-0 text-xs font-semibold text-slate-500 uppercase tracking-wide px-4 py-2.5 border-b border-slate-700">
                 <span>Partido</span>
-                <span className="text-center w-24">Fecha</span>
+                <span className="hidden sm:block text-center w-24">Fecha</span>
                 <span className="text-center w-24">Resultado</span>
-                <span className="text-center w-20">Preds</span>
+                <span className="hidden sm:block text-center w-20">Preds</span>
               </div>
 
               <div className="divide-y divide-slate-700/60">
@@ -383,7 +383,7 @@ interface MatchRowProps {
 function MatchRow({ match, isEditing, editValues, onEditValues, onStartEdit, onConfirmEdit, onCancelEdit, isSaving, isEditingTeams, teamEditValues, onTeamEditValues, onConfirmTeams, onCancelTeams, isSavingTeams, onStartEditTeams }: MatchRowProps) {
   const isKnockout = !match.group;
   return (
-    <div className="grid grid-cols-[1fr_auto_auto_auto] gap-0 items-center px-4 py-3 hover:bg-slate-700/20 transition">
+    <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_auto_auto] gap-0 items-center px-4 py-3 hover:bg-slate-700/20 transition">
       {/* Partido */}
       <div className="flex items-center gap-2 min-w-0">
         {match.group && (
@@ -431,7 +431,7 @@ function MatchRow({ match, isEditing, editValues, onEditValues, onStartEdit, onC
       </div>
 
       {/* Fecha */}
-      <div className="w-24 text-center text-xs text-slate-500">
+      <div className="hidden sm:block w-24 text-center text-xs text-slate-500">
         {format(new Date(match.scheduledDate), "dd MMM", { locale: es })}
       </div>
 
@@ -507,7 +507,7 @@ function MatchRow({ match, isEditing, editValues, onEditValues, onStartEdit, onC
       </div>
 
       {/* Predicciones */}
-      <div className="w-20 text-center">
+      <div className="hidden sm:block w-20 text-center">
         <span className={clsx(
           "text-xs font-semibold px-2 py-0.5 rounded",
           match.predictionCount > 0 ? "bg-blue-500/20 text-blue-300" : "text-slate-600"

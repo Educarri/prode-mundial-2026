@@ -284,11 +284,11 @@ export default function Dashboard() {
 
             {/* Group filter */}
             {selectedPhase === "groups" && (
-              <div className="mb-5 flex gap-1.5 flex-wrap">
+              <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
                 <button
                   onClick={() => setSelectedGroup(null)}
                   className={clsx(
-                    "px-3 py-1 rounded-md text-xs font-semibold transition",
+                    "flex-shrink-0 px-3 py-1 rounded-md text-xs font-semibold transition",
                     selectedGroup === null ? "bg-slate-500 text-white" : "bg-slate-700/40 text-slate-400 hover:bg-slate-700"
                   )}
                 >
@@ -299,7 +299,7 @@ export default function Dashboard() {
                     key={g}
                     onClick={() => setSelectedGroup(g)}
                     className={clsx(
-                      "px-3 py-1 rounded-md text-xs font-semibold transition",
+                      "flex-shrink-0 px-3 py-1 rounded-md text-xs font-semibold transition",
                       selectedGroup === g ? "bg-blue-600 text-white" : "bg-slate-700/40 text-slate-400 hover:bg-slate-700"
                     )}
                   >
@@ -434,7 +434,7 @@ export default function Dashboard() {
 
           {/* Ranking */}
           <div className="lg:col-span-1">
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 sticky top-24">
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 lg:sticky lg:top-24">
               <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-yellow-400" />
                 Top 10 Ranking
