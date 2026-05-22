@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import jwt, { JwtPayload } from "jsonwebtoken";
+import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 
 // Extender el tipo de Request para incluir el usuario
 declare global {
@@ -51,13 +51,13 @@ export const generateTokens = (userId: string, email: string) => {
   const accessToken = jwt.sign(
     { userId, email },
     process.env.JWT_SECRET || "tu-secret",
-    { expiresIn: process.env.JWT_EXPIRES_IN || "24h" }
+    { expiresIn: (process.env.JWT_EXPIRES_IN || "24h") } as SignOptions
   );
 
   const refreshToken = jwt.sign(
     { userId },
     process.env.JWT_SECRET || "tu-secret",
-    { expiresIn: "7d" }
+    { expiresIn: "7d" } as SignOptions
   );
 
   return { accessToken, refreshToken };
