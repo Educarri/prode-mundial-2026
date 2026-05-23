@@ -276,6 +276,56 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
   );
 }
 
+// ── WorldCupCountdown ─────────────────────────────────────────────────────────
+
+const WORLD_CUP_START = new Date("2026-06-11T19:00:00Z");
+
+function WorldCupCountdown() {
+  const [ms, setMs] = useState(() => WORLD_CUP_START.getTime() - Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setMs(WORLD_CUP_START.getTime() - Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (ms <= 0) return null;
+
+  const total = ms;
+  const days    = Math.floor(total / 86_400_000);
+  const hours   = Math.floor((total % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((total % 3_600_000) / 60_000);
+  const seconds = Math.floor((total % 60_000) / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  const units = [
+    { val: days,    label: "días" },
+    { val: hours,   label: "horas" },
+    { val: minutes, label: "minutos" },
+    { val: seconds, label: "segundos" },
+  ];
+
+  return (
+    <div className="mt-12 flex flex-col items-center gap-4">
+      <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Faltan para el Mundial</p>
+      <div className="flex items-start gap-3 sm:gap-4">
+        {units.map(({ val, label }, i) => (
+          <div key={label} className="flex items-start gap-3 sm:gap-4">
+            <div className="flex flex-col items-center">
+              <div className="bg-slate-800/80 border border-slate-700 rounded-xl px-3 sm:px-5 py-3 min-w-[60px] sm:min-w-[72px] text-center shadow-lg">
+                <span className="text-3xl sm:text-4xl font-black text-white font-mono tabular-nums">
+                  {label === "días" ? days : pad(val)}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-500 mt-2 font-medium">{label}</span>
+            </div>
+            {i < 3 && <span className="text-2xl font-black text-slate-600 mt-2.5">:</span>}
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-slate-600">México vs Sudáfrica · 11 Jun 2026 · 16:00 ART</p>
+    </div>
+  );
+}
+
 // ── CountStat ─────────────────────────────────────────────────────────────────
 
 function CountStat({ target, label, suffix = "" }: { target: number; label: string; suffix?: string }) {
@@ -419,6 +469,8 @@ export default function LandingPage() {
               Ya tengo cuenta
             </button>
           </div>
+
+          <WorldCupCountdown />
 
           {/* Stats rápidas con count-up */}
           <div className="flex justify-center gap-8 mt-14 flex-wrap">
