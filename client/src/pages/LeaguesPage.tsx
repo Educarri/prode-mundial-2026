@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../store/authStore";
 import { ArrowLeft, Plus, Hash, Users, Trophy, Crown, LogOut, X } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
+import { formatMatchDay } from "../utils/dateUtils";
 
 interface League {
   id: string;
@@ -156,7 +155,7 @@ export default function LeaguesPage() {
                       </span>
                     )}
                     <span>
-                      Desde {format(new Date(league.joinedAt), "dd MMM", { locale: es })}
+                      Desde {formatMatchDay(new Date(league.joinedAt))}
                     </span>
                   </div>
                 </div>

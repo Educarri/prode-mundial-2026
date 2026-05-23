@@ -3,12 +3,11 @@ import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../store/authStore";
 import { teamFlagCode } from "../utils/teamFlags";
+import { formatMatchDay, formatDateTime } from "../utils/dateUtils";
 import {
   ArrowLeft, RefreshCw, CheckCircle2, Edit2, X, Check,
   Users, Trophy, Target, BarChart3, Wifi, WifiOff,
 } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import clsx from "clsx";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -240,7 +239,7 @@ export default function AdminPage() {
             <div className="mt-5">
               <div className="flex items-center gap-3 mb-3">
                 <p className="text-sm font-semibold text-white">
-                  Resultado de sincronización · {format(new Date(syncLog.syncedAt), "dd MMM HH:mm", { locale: es })}
+                  Resultado de sincronización · {formatDateTime(new Date(syncLog.syncedAt))}
                 </p>
                 <div className="flex gap-2 text-xs">
                   <span className="bg-green-500/20 text-green-400 px-2 py-0.5 rounded font-medium">{syncLog.updated} actualizados</span>
@@ -432,7 +431,7 @@ function MatchRow({ match, isEditing, editValues, onEditValues, onStartEdit, onC
 
       {/* Fecha */}
       <div className="hidden sm:block w-24 text-center text-xs text-slate-500">
-        {format(new Date(match.scheduledDate), "dd MMM", { locale: es })}
+        {formatMatchDay(new Date(match.scheduledDate))}
       </div>
 
       {/* Resultado / editor */}

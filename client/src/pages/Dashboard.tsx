@@ -3,13 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../store/authStore";
 import { teamFlagCode } from "../utils/teamFlags";
+import { formatMatchDate } from "../utils/dateUtils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Trophy, Target, TrendingUp, LogOut,
   AlertCircle, MapPin, Send, Info, CheckCircle2, Clock, Settings, Users, Pencil, X,
 } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import clsx from "clsx";
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -713,7 +712,7 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
           </span>
         ) : <span />}
         <span className="text-slate-500">
-          {format(new Date(match.scheduledDate), "dd MMM · HH:mm", { locale: es })} UTC
+          {formatMatchDate(new Date(match.scheduledDate))}
         </span>
       </div>
 
