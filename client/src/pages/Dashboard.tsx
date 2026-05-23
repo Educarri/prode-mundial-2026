@@ -5,7 +5,7 @@ import { api } from "../store/authStore";
 import { teamFlagCode } from "../utils/teamFlags";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  Calendar, Trophy, Target, TrendingUp, LogOut,
+  Trophy, Target, TrendingUp, LogOut,
   AlertCircle, MapPin, Send, Info, CheckCircle2, Clock, Settings, Users, Pencil, X,
 } from "lucide-react";
 import { format } from "date-fns";
