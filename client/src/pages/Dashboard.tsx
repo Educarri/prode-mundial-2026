@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import { api } from "../store/authStore";
@@ -101,6 +101,70 @@ function splitPlayedUpcoming(matches: Match[]) {
     upcoming: matches.filter((m) => !m.isPlayed),
     played: matches.filter((m) => m.isPlayed),
   };
+}
+
+// ── Countdown hook ────────────────────────────────────────────────────────────
+
+function useCountdown(date: Date) {
+  const [ms, setMs] = useState(() => date.getTime() - Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setMs(date.getTime() - Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [date]);
+  const total = Math.max(0, ms);
+  return {
+    hours: Math.floor(total / 3_600_000),
+    minutes: Math.floor((total % 3_600_000) / 60_000),
+    seconds: Math.floor((total % 60_000) / 1000),
+    expired: ms <= 0,
+  };
+}
+
+function NextMatchBanner({ matches }: { matches: Match[] }) {
+  const next = [...matches]
+    .filter((m) => !m.isPlayed && !m.userPrediction)
+    .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime())[0] ?? null;
+
+  const cutoff = next
+    ? new Date(new Date(next.scheduledDate).getTime() - 2 * 60 * 60 * 1000)
+    : new Date(0);
+  const { hours, minutes, seconds, expired } = useCountdown(cutoff);
+
+  if (!next || expired) return null;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return (
+    <div className="mb-5 bg-gradient-to-r from-blue-900/50 via-blue-800/30 to-slate-800/40 border border-blue-600/30 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
+      <div className="flex-1 flex items-center gap-3 min-w-0">
+        <div className="w-9 h-9 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0 text-xl">
+          ⚽
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] text-blue-400 font-semibold uppercase tracking-wide mb-0.5">
+            Próximo sin predecir · cierra en
+          </p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`fi fi-${teamFlagCode(next.homeTeam)} text-base`} />
+            <span className="text-sm font-bold text-white">{next.homeTeam}</span>
+            <span className="text-slate-500 text-xs font-bold">vs</span>
+            <span className="text-sm font-bold text-white">{next.awayTeam}</span>
+            <span className={`fi fi-${teamFlagCode(next.awayTeam)} text-base`} />
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        {([{ val: hours, label: "hs" }, { val: minutes, label: "min" }, { val: seconds, label: "seg" }] as const).map(({ val, label }) => (
+          <div key={label} className="flex flex-col items-center">
+            <div className="bg-slate-900/80 border border-blue-700/30 rounded-lg px-2.5 py-1.5 min-w-[44px] text-center">
+              <span className="text-lg font-black text-white font-mono tabular-nums">{pad(val)}</span>
+            </div>
+            <span className="text-[10px] text-slate-500 mt-0.5">{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
@@ -298,6 +362,9 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Matches */}
           <div className="lg:col-span-2">
+            {/* Countdown banner */}
+            <NextMatchBanner matches={allMatches} />
+
             {/* Phase selector */}
             <div className="mb-4 flex gap-2 flex-wrap">
               {phases.map((p) => (
@@ -484,30 +551,47 @@ export default function Dashboard() {
                 Top 10 Ranking
               </h2>
               {rankingData?.ranking?.length > 0 ? (
-                <div className="space-y-2">
-                  {rankingData.ranking.map((entry: RankingEntry, index: number) => (
-                    <div
-                      key={entry.position}
-                      className={clsx(
-                        "flex items-center justify-between p-2.5 rounded-lg",
-                        index === 0 && "bg-yellow-500/20 border border-yellow-500/30",
-                        index === 1 && "bg-gray-400/10 border border-gray-500/20",
-                        index === 2 && "bg-orange-500/10 border border-orange-500/20",
-                        index > 2 && "bg-slate-700/40"
-                      )}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-6 text-center text-sm font-bold text-white">
-                          {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : entry.position}
-                        </span>
-                        <div>
-                          <p className="text-sm font-semibold text-white">{entry.username}</p>
-                          <p className="text-xs text-slate-500">{entry.correctResults} correctas</p>
+                <div className="space-y-1.5">
+                  {(() => {
+                    const maxPts = rankingData.ranking[0]?.totalPoints || 1;
+                    return rankingData.ranking.map((entry: RankingEntry, index: number) => {
+                      const isMe = entry.username === user?.username;
+                      const pct = Math.round((entry.totalPoints / maxPts) * 100);
+                      const barColor = index === 0 ? "bg-yellow-400" : index === 1 ? "bg-gray-400" : index === 2 ? "bg-orange-400" : isMe ? "bg-blue-500" : "bg-slate-500";
+                      return (
+                        <div
+                          key={entry.position}
+                          className={clsx(
+                            "rounded-lg p-2.5",
+                            index === 0 && "bg-yellow-500/20 border border-yellow-500/30",
+                            index === 1 && "bg-gray-400/10 border border-gray-500/20",
+                            index === 2 && "bg-orange-500/10 border border-orange-500/20",
+                            index > 2 && "bg-slate-700/40",
+                            isMe && "ring-1 ring-blue-500/50"
+                          )}
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 text-center text-sm">
+                                {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : <span className="font-bold text-slate-400 text-xs">#{entry.position}</span>}
+                              </span>
+                              <div>
+                                <p className={clsx("text-sm font-semibold leading-tight", isMe ? "text-blue-300" : "text-white")}>
+                                  {entry.username}
+                                  {isMe && <span className="ml-1 text-[10px] text-blue-400 font-normal">tú</span>}
+                                </p>
+                                <p className="text-[11px] text-slate-500">{entry.correctResults} exactas</p>
+                              </div>
+                            </div>
+                            <span className="text-sm font-bold text-slate-200 tabular-nums">{entry.totalPoints}pts</span>
+                          </div>
+                          <div className="h-1 bg-slate-700/80 rounded-full overflow-hidden">
+                            <div className={clsx("h-full rounded-full", barColor)} style={{ width: `${pct}%` }} />
+                          </div>
                         </div>
-                      </div>
-                      <span className="text-sm font-bold text-slate-200">{entry.totalPoints}pts</span>
-                    </div>
-                  ))}
+                      );
+                    });
+                  })()}
                 </div>
               ) : (
                 <p className="text-slate-500 text-center py-4 text-sm">Sin predicciones aún</p>
@@ -634,16 +718,16 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
       </div>
 
       {/* Equipos + resultado */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <div className="flex-1 text-center">
-          <span className={`fi fi-${teamFlagCode(match.homeTeam)} text-2xl`} />
-          <p className="font-bold text-white text-sm leading-tight mt-1">{match.homeTeam}</p>
+          <span className={`fi fi-${teamFlagCode(match.homeTeam)} text-4xl drop-shadow-md`} />
+          <p className="font-bold text-white text-xs leading-tight mt-1.5">{match.homeTeam}</p>
         </div>
-        <div className="px-2 text-center min-w-[56px]">
+        <div className="px-1 text-center min-w-[52px]">
           {match.isPlayed ? (
             <div className="text-center">
-              <p className="text-xl font-black text-slate-200">
-                {match.result.homeGoals} - {match.result.awayGoals}
+              <p className="text-2xl font-black text-white tracking-tight">
+                {match.result.homeGoals} – {match.result.awayGoals}
               </p>
               {match.result.penaltyWinner && (
                 <p className="text-[10px] text-slate-500 mt-0.5">
@@ -652,15 +736,16 @@ function MatchCard({ match, predictionInput, onInputChange, onPenaltyPick, onSub
               )}
             </div>
           ) : (
-            <div className="text-center">
-              <Calendar className="w-4 h-4 text-slate-600 mx-auto" />
-              <p className="text-[10px] text-slate-600 mt-0.5">vs</p>
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-7 h-px bg-slate-600" />
+              <span className="text-[11px] font-black text-slate-500 tracking-widest">VS</span>
+              <div className="w-7 h-px bg-slate-600" />
             </div>
           )}
         </div>
         <div className="flex-1 text-center">
-          <span className={`fi fi-${teamFlagCode(match.awayTeam)} text-2xl`} />
-          <p className="font-bold text-white text-sm leading-tight mt-1">{match.awayTeam}</p>
+          <span className={`fi fi-${teamFlagCode(match.awayTeam)} text-4xl drop-shadow-md`} />
+          <p className="font-bold text-white text-xs leading-tight mt-1.5">{match.awayTeam}</p>
         </div>
       </div>
 

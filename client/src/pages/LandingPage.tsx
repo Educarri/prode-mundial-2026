@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
 import {
@@ -276,6 +276,30 @@ function AuthModal({ initialMode, onClose }: AuthModalProps) {
   );
 }
 
+// ── CountStat ─────────────────────────────────────────────────────────────────
+
+function CountStat({ target, label, suffix = "" }: { target: number; label: string; suffix?: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const duration = 1400;
+    const start = Date.now();
+    const step = () => {
+      const elapsed = Date.now() - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(eased * target));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [target]);
+  return (
+    <div className="text-center">
+      <p className="text-3xl font-black text-white tabular-nums">{count}{suffix}</p>
+      <p className="text-xs text-slate-500 mt-0.5">{label}</p>
+    </div>
+  );
+}
+
 // ── Landing Page ──────────────────────────────────────────────────────────────
 
 const FEATURES = [
@@ -345,18 +369,22 @@ export default function LandingPage() {
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden py-20 sm:py-28 px-4">
-        {/* Blobs decorativos */}
+        {/* Fondo */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {/* Franjas de césped */}
+          <div className="absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(90deg, transparent, transparent 70px, rgba(0,80,0,0.07) 70px, rgba(0,80,0,0.07) 140px)" }} />
           <div className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-3xl" />
           <div className="absolute top-20 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-72 h-72 bg-green-600/8 rounded-full blur-3xl" />
         </div>
 
         <div className="relative max-w-4xl mx-auto text-center">
-          {/* Banderas host */}
-          <div className="flex justify-center items-center gap-3 mb-8 text-4xl">
+          {/* Banderas host + pelota animada */}
+          <div className="flex justify-center items-center gap-4 mb-8">
             <span className="fi fi-us text-4xl rounded shadow-lg" />
+            <span className="inline-block animate-spin text-3xl select-none" style={{ animationDuration: "9s" }}>⚽</span>
             <span className="fi fi-ca text-4xl rounded shadow-lg" />
+            <span className="inline-block animate-spin text-3xl select-none" style={{ animationDuration: "9s", animationDirection: "reverse" }}>⚽</span>
             <span className="fi fi-mx text-4xl rounded shadow-lg" />
           </div>
 
@@ -392,19 +420,12 @@ export default function LandingPage() {
             </button>
           </div>
 
-          {/* Stats rápidas */}
+          {/* Stats rápidas con count-up */}
           <div className="flex justify-center gap-8 mt-14 flex-wrap">
-            {[
-              { val: "48", label: "Selecciones" },
-              { val: "104", label: "Partidos" },
-              { val: "3", label: "Sedes" },
-              { val: "49 días", label: "De torneo" },
-            ].map(({ val, label }) => (
-              <div key={label} className="text-center">
-                <p className="text-3xl font-black text-white">{val}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{label}</p>
-              </div>
-            ))}
+            <CountStat target={48} label="Selecciones" />
+            <CountStat target={104} label="Partidos" />
+            <CountStat target={3} label="Sedes" />
+            <CountStat target={49} label="Días de torneo" suffix=" días" />
           </div>
         </div>
       </section>
