@@ -1,5 +1,5 @@
-import { Router, Request, Response } from "express";
-import { prisma } from "../index.js";
+﻿import { Router, Request, Response } from "express";
+import { prisma } from "../lib/prisma.js";
 import { authenticateToken, authorizeUser } from "../middleware/auth.js";
 
 const router = Router();
@@ -15,7 +15,7 @@ const router = Router();
  */
 router.get("/ranking", authenticateToken, async (req: Request, res: Response) => {
   try {
-    const limit = Math.min(Number(req.query.limit) || 100, 100); // Máximo 100
+    const limit = Math.min(Number(req.query.limit) || 100, 100); // MÃ¡ximo 100
     const offset = Number(req.query.offset) || 0;
 
     // Obtener usuarios ordenados por puntos
@@ -28,13 +28,13 @@ router.get("/ranking", authenticateToken, async (req: Request, res: Response) =>
           select: {
             id: true,
             username: true,
-            email: false, // No exponer email públicamente
+            email: false, // No exponer email pÃºblicamente
           },
         },
       },
     });
 
-    // Agregar posición
+    // Agregar posiciÃ³n
     const rankingWithPosition = ranking.map((score, index) => ({
       position: offset + index + 1,
       userId: score.userId,
@@ -48,7 +48,7 @@ router.get("/ranking", authenticateToken, async (req: Request, res: Response) =>
           : "0",
     }));
 
-    // Obtener posición del usuario actual
+    // Obtener posiciÃ³n del usuario actual
     const userScore = await prisma.score.findUnique({
       where: { userId: req.userId! },
     });
@@ -78,7 +78,7 @@ router.get("/ranking", authenticateToken, async (req: Request, res: Response) =>
 
 /**
  * GET /api/scores/user/:userId
- * Obtener score detallado de un usuario específico
+ * Obtener score detallado de un usuario especÃ­fico
  */
 router.get(
   "/user/:userId",
@@ -104,7 +104,7 @@ router.get(
         return res.status(404).json({ error: "Score no encontrado" });
       }
 
-      // Obtener posición en ranking
+      // Obtener posiciÃ³n en ranking
       const position = await prisma.score.count({
         where: {
           totalPoints: {
@@ -191,7 +191,7 @@ router.get("/me", authenticateToken, async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Score no encontrado" });
     }
 
-    // Obtener posición en ranking
+    // Obtener posiciÃ³n en ranking
     const position = await prisma.score.count({
       where: {
         totalPoints: {
@@ -200,7 +200,7 @@ router.get("/me", authenticateToken, async (req: Request, res: Response) => {
       },
     });
 
-    // Estadísticas adicionales
+    // EstadÃ­sticas adicionales
     const predictions = await prisma.prediction.findMany({
       where: { userId },
       include: { match: true },
@@ -241,7 +241,7 @@ router.get("/me", authenticateToken, async (req: Request, res: Response) => {
 
 /**
  * GET /api/scores/stats/leaders
- * Obtener estadísticas de los top 5 líderes
+ * Obtener estadÃ­sticas de los top 5 lÃ­deres
  */
 router.get(
   "/stats/leaders",
@@ -277,9 +277,11 @@ router.get(
       });
     } catch (error) {
       console.error("Error en GET /scores/stats/leaders:", error);
-      res.status(500).json({ error: "Error al obtener líderes" });
+      res.status(500).json({ error: "Error al obtener lÃ­deres" });
     }
   }
 );
 
 export default router;
+
+

@@ -1,5 +1,5 @@
-import { Router, Request, Response } from "express";
-import { prisma } from "../index.js";
+﻿import { Router, Request, Response } from "express";
+import { prisma } from "../lib/prisma.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { recalculateMatchScores } from "../utils/scoring.js";
 
@@ -25,7 +25,7 @@ router.get("/", authenticateToken, async (req: Request, res: Response) => {
       where.phase = String(phase);
     }
 
-    // Filtro por partidos próximos (sin resultado aún)
+    // Filtro por partidos prÃ³ximos (sin resultado aÃºn)
     if (upcoming === "true") {
       where.homeGoals = null;
       where.awayGoals = null;
@@ -82,7 +82,7 @@ router.get("/", authenticateToken, async (req: Request, res: Response) => {
 
 /**
  * GET /api/matches/:id
- * Obtener detalle de un partido específico
+ * Obtener detalle de un partido especÃ­fico
  */
 router.get("/:id", authenticateToken, async (req: Request, res: Response) => {
   try {
@@ -140,7 +140,7 @@ router.get(
     try {
       const { phase } = req.params;
 
-      // Validar fase válida
+      // Validar fase vÃ¡lida
       const validPhases = [
         "groups",
         "round32",
@@ -151,7 +151,7 @@ router.get(
         "final",
       ];
       if (!validPhases.includes(phase)) {
-        return res.status(400).json({ error: "Fase inválida" });
+        return res.status(400).json({ error: "Fase invÃ¡lida" });
       }
 
       const matches = await prisma.match.findMany({
@@ -209,7 +209,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
     // TODO: Verificar que sea admin
     const { homeTeam, awayTeam, scheduledDate, phase } = req.body;
 
-    // Validación básica
+    // ValidaciÃ³n bÃ¡sica
     if (!homeTeam || !awayTeam || !scheduledDate || !phase) {
       return res.status(400).json({ error: "Campos requeridos incompletos" });
     }
@@ -281,3 +281,5 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
 
 
 export default router;
+
+

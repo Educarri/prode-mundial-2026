@@ -1,12 +1,11 @@
 import { Request, Response, NextFunction } from "express";
 import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 
-// Extender el tipo de Request para incluir el usuario
+// Extender el tipo de Request para incluir userId
 declare global {
   namespace Express {
     interface Request {
       userId?: string;
-      user?: { id: string; email: string };
     }
   }
 }
@@ -32,7 +31,6 @@ export const authenticateToken = (
     ) as JwtPayload;
 
     req.userId = decoded.userId;
-    req.user = { id: decoded.userId, email: decoded.email };
 
     next();
   } catch (error) {

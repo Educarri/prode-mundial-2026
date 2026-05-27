@@ -1,280 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../store/authStore";
 import {
-  Mail, Lock, User, AlertCircle, Loader, X, Eye, EyeOff,
-  Trophy, Target, Users, Shield, ChevronRight, Star,
+  Trophy, Target, Users, Shield, ChevronRight, Star, AlertTriangle,
 } from "lucide-react";
 import clsx from "clsx";
-
-// ── Auth Modal ────────────────────────────────────────────────────────────────
-
-type AuthMode = "login" | "register";
-
-interface AuthModalProps {
-  initialMode: AuthMode;
-  onClose: () => void;
-}
-
-function AuthModal({ initialMode, onClose }: AuthModalProps) {
-  const navigate = useNavigate();
-  const { login, register, error, isLoading, clearError } = useAuthStore();
-  const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [form, setForm] = useState({ email: "", username: "", password: "", confirmPassword: "" });
-  const [consents, setConsents] = useState({ age: false, terms: false });
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-
-  const handleField = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-    setFieldErrors((p) => { const n = { ...p }; delete n[e.target.name]; return n; });
-    clearError();
-  };
-
-  const switchMode = (m: AuthMode) => {
-    setMode(m);
-    setForm({ email: "", username: "", password: "", confirmPassword: "" });
-    setConsents({ age: false, terms: false });
-    setFieldErrors({});
-    setShowPassword(false);
-    setShowConfirm(false);
-    clearError();
-  };
-
-  const validate = () => {
-    const errors: Record<string, string> = {};
-    if (!form.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errors.email = "Email inválido";
-    if (!form.password) errors.password = "Contraseña requerida";
-    if (mode === "register") {
-      if (form.password.length < 8) errors.password = "Mínimo 8 caracteres";
-      else if (!/[A-Z]/.test(form.password)) errors.password = "Necesita mayúscula";
-      else if (!/[0-9]/.test(form.password)) errors.password = "Necesita número";
-      if (!form.username || form.username.length < 3) errors.username = "Mínimo 3 caracteres";
-      if (form.password !== form.confirmPassword) errors.confirmPassword = "No coinciden";
-      if (!consents.age) errors.age = "Debés confirmar que sos mayor de 18 años";
-      if (!consents.terms) errors.terms = "Debés aceptar los términos";
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
-    try {
-      if (mode === "login") await login(form.email, form.password);
-      else await register(form.email, form.username, form.password);
-      navigate("/dashboard");
-    } catch {}
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl relative">
-        {/* Close */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-slate-700 transition"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        {/* Header */}
-        <div className="px-5 sm:px-8 pt-6 sm:pt-8 pb-5 sm:pb-6 border-b border-slate-700">
-          <div className="flex gap-1 bg-slate-700/60 p-1 rounded-lg mb-1">
-            {(["login", "register"] as AuthMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => switchMode(m)}
-                className={clsx(
-                  "flex-1 py-2 text-sm font-semibold rounded-md transition",
-                  mode === m ? "bg-blue-600 text-white shadow" : "text-slate-400 hover:text-white"
-                )}
-              >
-                {m === "login" ? "Iniciar sesión" : "Registrarse"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="px-5 sm:px-8 py-5 sm:py-6 space-y-4">
-          {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-              <p className="text-red-300 text-sm">{error}</p>
-            </div>
-          )}
-
-          {/* Email */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Email</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
-              <input
-                name="email" type="email" value={form.email} onChange={handleField}
-                placeholder="tu@email.com" disabled={isLoading}
-                className={clsx(
-                  "w-full pl-9 pr-3 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
-                  "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
-                  fieldErrors.email ? "border-red-500" : "border-slate-600"
-                )}
-              />
-            </div>
-            {fieldErrors.email && <p className="mt-1 text-xs text-red-400">{fieldErrors.email}</p>}
-          </div>
-
-          {/* Username (solo registro) */}
-          {mode === "register" && (
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">Nombre de usuario</label>
-              <div className="relative">
-                <User className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
-                <input
-                  name="username" type="text" value={form.username} onChange={handleField}
-                  placeholder="tu_username" disabled={isLoading}
-                  className={clsx(
-                    "w-full pl-9 pr-3 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
-                    "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
-                    fieldErrors.username ? "border-red-500" : "border-slate-600"
-                  )}
-                />
-              </div>
-              {fieldErrors.username && <p className="mt-1 text-xs text-red-400">{fieldErrors.username}</p>}
-            </div>
-          )}
-
-          {/* Password */}
-          <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1.5">Contraseña</label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
-              <input
-                name="password" type={showPassword ? "text" : "password"} value={form.password} onChange={handleField}
-                placeholder="••••••••" disabled={isLoading}
-                className={clsx(
-                  "w-full pl-9 pr-10 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
-                  "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
-                  fieldErrors.password ? "border-red-500" : "border-slate-600"
-                )}
-              />
-              <button type="button" onClick={() => setShowPassword((p) => !p)} className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 transition">
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-            {fieldErrors.password
-              ? <p className="mt-1 text-xs text-red-400">{fieldErrors.password}</p>
-              : mode === "register" && <p className="mt-1 text-xs text-slate-600">Mínimo 8 caracteres, una mayúscula y un número</p>
-            }
-          </div>
-
-          {/* Confirm password (solo registro) */}
-          {mode === "register" && (
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1.5">Confirmar contraseña</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-2.5 w-4 h-4 text-slate-500" />
-                <input
-                  name="confirmPassword" type={showConfirm ? "text" : "password"} value={form.confirmPassword} onChange={handleField}
-                  placeholder="••••••••" disabled={isLoading}
-                  className={clsx(
-                    "w-full pl-9 pr-10 py-2.5 bg-slate-700/60 border rounded-lg text-white text-sm placeholder-slate-500 outline-none transition",
-                    "focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30",
-                    fieldErrors.confirmPassword ? "border-red-500" : "border-slate-600"
-                  )}
-                />
-                <button type="button" onClick={() => setShowConfirm((p) => !p)} className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300 transition">
-                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-              {fieldErrors.confirmPassword && <p className="mt-1 text-xs text-red-400">{fieldErrors.confirmPassword}</p>}
-            </div>
-          )}
-
-          {/* Consentimientos (solo registro) */}
-          {mode === "register" && (
-            <div className="space-y-3 pt-1">
-              <label className={clsx(
-                "flex items-start gap-3 cursor-pointer group",
-                fieldErrors.age && "text-red-400"
-              )}>
-                <div className="relative flex-shrink-0 mt-0.5">
-                  <input
-                    type="checkbox"
-                    checked={consents.age}
-                    onChange={(e) => {
-                      setConsents((p) => ({ ...p, age: e.target.checked }));
-                      setFieldErrors((p) => { const n = { ...p }; delete n.age; return n; });
-                    }}
-                    className="sr-only"
-                  />
-                  <div className={clsx(
-                    "w-4 h-4 rounded border-2 flex items-center justify-center transition",
-                    consents.age ? "bg-blue-600 border-blue-600" : fieldErrors.age ? "border-red-500" : "border-slate-500 group-hover:border-slate-400"
-                  )}>
-                    {consents.age && (
-                      <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 10 8" fill="none">
-                        <path d="M1 4l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
-                </div>
-                <span className="text-sm text-slate-300 leading-tight">
-                  Confirmo que soy <span className="font-semibold text-white">mayor de 18 años</span>
-                </span>
-              </label>
-              {fieldErrors.age && <p className="text-xs text-red-400 pl-7">{fieldErrors.age}</p>}
-
-              <label className={clsx(
-                "flex items-start gap-3 cursor-pointer group",
-                fieldErrors.terms && "text-red-400"
-              )}>
-                <div className="relative flex-shrink-0 mt-0.5">
-                  <input
-                    type="checkbox"
-                    checked={consents.terms}
-                    onChange={(e) => {
-                      setConsents((p) => ({ ...p, terms: e.target.checked }));
-                      setFieldErrors((p) => { const n = { ...p }; delete n.terms; return n; });
-                    }}
-                    className="sr-only"
-                  />
-                  <div className={clsx(
-                    "w-4 h-4 rounded border-2 flex items-center justify-center transition",
-                    consents.terms ? "bg-blue-600 border-blue-600" : fieldErrors.terms ? "border-red-500" : "border-slate-500 group-hover:border-slate-400"
-                  )}>
-                    {consents.terms && (
-                      <svg className="w-2.5 h-2.5 text-white" viewBox="0 0 10 8" fill="none">
-                        <path d="M1 4l3 3 5-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    )}
-                  </div>
-                </div>
-                <span className="text-sm text-slate-300 leading-tight">
-                  Acepto los{" "}
-                  <span className="text-blue-400 hover:text-blue-300 underline cursor-pointer">
-                    términos y condiciones
-                  </span>{" "}
-                  y la política de privacidad
-                </span>
-              </label>
-              {fieldErrors.terms && <p className="text-xs text-red-400 pl-7">{fieldErrors.terms}</p>}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-semibold text-sm transition disabled:opacity-40 flex items-center justify-center gap-2 mt-2"
-          >
-            {isLoading ? <><Loader className="w-4 h-4 animate-spin" /> Procesando...</> : mode === "login" ? "Entrar" : "Crear cuenta"}
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 // ── WorldCupCountdown ─────────────────────────────────────────────────────────
 
@@ -297,7 +26,7 @@ function WorldCupCountdown() {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   const units = [
-    { val: days,    label: "días" },
+    { val: days,    label: "dias" },
     { val: hours,   label: "horas" },
     { val: minutes, label: "minutos" },
     { val: seconds, label: "segundos" },
@@ -312,7 +41,7 @@ function WorldCupCountdown() {
             <div className="flex flex-col items-center">
               <div className="bg-slate-800/80 border border-slate-700 rounded-xl px-3 sm:px-5 py-3 min-w-[60px] sm:min-w-[72px] text-center shadow-lg">
                 <span className="text-3xl sm:text-4xl font-black text-white font-mono tabular-nums">
-                  {label === "días" ? days : pad(val)}
+                  {label === "dias" ? days : pad(val)}
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 mt-2 font-medium">{label}</span>
@@ -321,7 +50,7 @@ function WorldCupCountdown() {
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-slate-600">México vs Sudáfrica · 11 Jun 2026 · 16:00 ART</p>
+      <p className="text-[11px] text-slate-600">Mexico vs Sudafrica · 11 Jun 2026 · 16:00 ART</p>
     </div>
   );
 }
@@ -357,7 +86,7 @@ const FEATURES = [
     icon: <Trophy className="w-6 h-6" />,
     color: "from-yellow-500/20 to-orange-500/20 border-yellow-500/30 text-yellow-400",
     title: "104 Partidos",
-    desc: "Predecí todos los partidos del Mundial, desde la fase de grupos hasta la gran final.",
+    desc: "Predeci todos los partidos del Mundial, desde la fase de grupos hasta la gran final.",
   },
   {
     icon: <Target className="w-6 h-6" />,
@@ -369,26 +98,26 @@ const FEATURES = [
     icon: <Users className="w-6 h-6" />,
     color: "from-purple-500/20 to-pink-500/20 border-purple-500/30 text-purple-400",
     title: "Ligas privadas",
-    desc: "Creá tu grupo, invitá amigos con un código y competí en un ranking propio.",
+    desc: "Crea tu grupo, invita amigos con un codigo y compete en un ranking propio.",
   },
   {
     icon: <Shield className="w-6 h-6" />,
     color: "from-green-500/20 to-emerald-500/20 border-green-500/30 text-green-400",
-    title: "Cierre automático",
+    title: "Cierre automatico",
     desc: "Las predicciones se cierran 2 horas antes de cada partido. Sin trampas.",
   },
 ];
 
 const PHASES = [
-  { label: "Ronda de 32", matches: "16 partidos", dates: "3–10 Jul" },
-  { label: "Octavos de final", matches: "8 partidos", dates: "13–17 Jul" },
-  { label: "Cuartos de final", matches: "4 partidos", dates: "19–21 Jul" },
-  { label: "Semifinales", matches: "2 partidos", dates: "24–25 Jul" },
+  { label: "Ronda de 32", matches: "16 partidos", dates: "3-10 Jul" },
+  { label: "Octavos de final", matches: "8 partidos", dates: "13-17 Jul" },
+  { label: "Cuartos de final", matches: "4 partidos", dates: "19-21 Jul" },
+  { label: "Semifinales", matches: "2 partidos", dates: "24-25 Jul" },
   { label: "Final", matches: "1 partido", dates: "29 Jul" },
 ];
 
 export default function LandingPage() {
-  const [modal, setModal] = useState<AuthMode | null>(null);
+  const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
@@ -400,28 +129,18 @@ export default function LandingPage() {
             <span className="text-2xl">🏆</span>
             <span className="text-lg font-bold text-white">Prode Mundial 2026</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setModal("login")}
-              className="px-4 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-700/60 text-sm font-medium transition"
-            >
-              Iniciar sesión
-            </button>
-            <button
-              onClick={() => setModal("register")}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition"
-            >
-              Registrarse
-            </button>
-          </div>
+          <button
+            onClick={() => navigate("/auth")}
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition"
+          >
+            Ingresar
+          </button>
         </div>
       </nav>
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden py-20 sm:py-28 px-4">
-        {/* Fondo */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {/* Franjas de césped */}
           <div className="absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(90deg, transparent, transparent 70px, rgba(0,80,0,0.07) 70px, rgba(0,80,0,0.07) 140px)" }} />
           <div className="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-3xl" />
           <div className="absolute top-20 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl" />
@@ -429,7 +148,6 @@ export default function LandingPage() {
         </div>
 
         <div className="relative max-w-4xl mx-auto text-center">
-          {/* Banderas host + pelota animada */}
           <div className="flex justify-center items-center gap-4 mb-8">
             <span className="fi fi-us text-4xl rounded shadow-lg" />
             <span className="inline-block animate-spin text-3xl select-none" style={{ animationDuration: "9s" }}>⚽</span>
@@ -451,33 +169,26 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-xl text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Predecí los 104 partidos, ganá puntos, armá tu liga privada con amigos y seguí el torneo en tiempo real.
+            Predeci los 104 partidos, gana puntos, arma tu liga privada con amigos y segui el torneo en tiempo real.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button
-              onClick={() => setModal("register")}
+              onClick={() => navigate("/auth")}
               className="flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-base transition shadow-lg shadow-blue-500/20"
             >
-              Registrarse gratis
+              Empezar gratis
               <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setModal("login")}
-              className="flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-slate-700/60 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-base transition"
-            >
-              Ya tengo cuenta
             </button>
           </div>
 
           <WorldCupCountdown />
 
-          {/* Stats rápidas con count-up */}
           <div className="flex justify-center gap-8 mt-14 flex-wrap">
             <CountStat target={48} label="Selecciones" />
             <CountStat target={104} label="Partidos" />
             <CountStat target={3} label="Sedes" />
-            <CountStat target={49} label="Días de torneo" suffix=" días" />
+            <CountStat target={49} label="Dias de torneo" suffix=" dias" />
           </div>
         </div>
       </section>
@@ -486,8 +197,8 @@ export default function LandingPage() {
       <section className="py-20 px-4 border-t border-slate-800">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-white mb-3">¿Cómo funciona?</h2>
-            <p className="text-slate-400">Todo lo que necesitás para vivir el Mundial de otra manera</p>
+            <h2 className="text-3xl font-bold text-white mb-3">Como funciona?</h2>
+            <p className="text-slate-400">Todo lo que necesitas para vivir el Mundial de otra manera</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {FEATURES.map((f) => (
@@ -509,15 +220,60 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ── Ligas privadas ── */}
+      <section className="py-20 px-4 border-t border-slate-800">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 mb-4">
+              <Users className="w-6 h-6 text-purple-400" />
+            </div>
+            <h2 className="text-3xl font-bold text-white mb-3">Ligas privadas</h2>
+            <p className="text-slate-400 max-w-xl mx-auto">
+              Crea tu propia liga, invita a quien quieras y pongan en juego lo que acuerden entre ustedes.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
+              <div className="text-3xl mb-3">🔗</div>
+              <h3 className="font-bold text-white mb-1">Crea y comparte</h3>
+              <p className="text-sm text-slate-400">Crea una liga y compartile el codigo a tus amigos para que se unan.</p>
+            </div>
+            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
+              <div className="text-3xl mb-3">🏅</div>
+              <h3 className="font-bold text-white mb-1">Acordar el premio</h3>
+              <p className="text-sm text-slate-400">Los participantes pueden acordar libremente entre si una apuesta, premio o lo que quieran.</p>
+            </div>
+            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
+              <div className="text-3xl mb-3">✅</div>
+              <h3 className="font-bold text-white mb-1">El creador administra</h3>
+              <p className="text-sm text-slate-400">El creador de la liga puede marcar quien abono dentro de la plataforma.</p>
+            </div>
+          </div>
+
+          {/* Disclaimer */}
+          <div className="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-5 flex gap-4">
+            <div className="flex-shrink-0 mt-0.5">
+              <AlertTriangle className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-amber-300 mb-1">Aviso importante</p>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Prode Mundial 2026 es una plataforma de predicciones. Cualquier acuerdo economico entre los participantes de una liga es de exclusiva responsabilidad de sus miembros. El creador de la liga es el unico responsable de gestionar y verificar los pagos acordados. Este sitio no interviene, no media ni se responsabiliza en ningun caso por el uso o destino de los fondos acordados entre particulares.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Fases del torneo ── */}
       <section className="py-20 px-4 border-t border-slate-800">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-white mb-3">Fases del torneo</h2>
-            <p className="text-slate-400">Predecí en cada etapa y acumulá puntos hasta la final</p>
+            <p className="text-slate-400">Predeci en cada etapa y acumula puntos hasta la final</p>
           </div>
 
-          {/* Grupos */}
           <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 mb-4">
             <div className="flex items-center justify-between">
               <div>
@@ -554,13 +310,13 @@ export default function LandingPage() {
       <section className="py-20 px-4 border-t border-slate-800">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-            ¿Listo para jugar?
+            Listo para jugar?
           </h2>
           <p className="text-slate-400 mb-8">
-            Registrate gratis, invitá a tus amigos y empezá a predecir antes de que arranque el Mundial.
+            Ingresa con Google, invita a tus amigos y empieza a predecir antes de que arranque el Mundial.
           </p>
           <button
-            onClick={() => setModal("register")}
+            onClick={() => navigate("/auth")}
             className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-base transition shadow-lg shadow-blue-500/20"
           >
             Empezar ahora — es gratis
@@ -573,14 +329,14 @@ export default function LandingPage() {
       <footer className="border-t border-slate-800 py-8 px-4 text-center space-y-4">
         {import.meta.env.VITE_CAFECITO_USER && (
           <div className="flex flex-col items-center gap-2">
-            <p className="text-slate-500 text-xs">¿Te gustó el prode? Si querés apoyar el proyecto</p>
+            <p className="text-slate-500 text-xs">Te gusto el prode? Si queres apoyar el proyecto</p>
             <a
               href={`https://cafecito.app/${import.meta.env.VITE_CAFECITO_USER}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-sm font-medium transition"
             >
-              ☕ Invitame un café en Cafecito
+              Invitame un cafe en Cafecito
             </a>
           </div>
         )}
@@ -588,9 +344,6 @@ export default function LandingPage() {
           Prode Mundial 2026 · Proyecto personal · No oficial
         </p>
       </footer>
-
-      {/* ── Modal ── */}
-      {modal && <AuthModal initialMode={modal} onClose={() => setModal(null)} />}
     </div>
   );
 }

@@ -1,13 +1,13 @@
-import { Router, Request, Response, NextFunction } from "express";
+﻿import { Router, Request, Response, NextFunction } from "express";
 import { z } from "zod";
-import { prisma } from "../index.js";
+import { prisma } from "../lib/prisma.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { recalculateMatchScores } from "../utils/scoring.js";
 import { fetchWorldCupFixtures, isConfigured, isFinished } from "../services/sportsApi.js";
 
 const router = Router();
 
-// ── Middleware: solo admins ───────────────────────────────────────────────────
+// â”€â”€ Middleware: solo admins â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   const user = await prisma.user.findUnique({ where: { id: req.userId! } });
@@ -17,7 +17,7 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
 
 const adminGuard = [authenticateToken, requireAdmin];
 
-// ── GET /api/admin/status ────────────────────────────────────────────────────
+// â”€â”€ GET /api/admin/status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 router.get("/status", ...adminGuard, async (req: Request, res: Response) => {
   const [totalMatches, playedMatches, totalUsers, totalPredictions] = await Promise.all([
@@ -39,7 +39,7 @@ router.get("/status", ...adminGuard, async (req: Request, res: Response) => {
   });
 });
 
-// ── GET /api/admin/matches ───────────────────────────────────────────────────
+// â”€â”€ GET /api/admin/matches â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 router.get("/matches", ...adminGuard, async (req: Request, res: Response) => {
   const { phase, group } = req.query;
@@ -71,7 +71,7 @@ router.get("/matches", ...adminGuard, async (req: Request, res: Response) => {
   });
 });
 
-// ── POST /api/admin/sync ─────────────────────────────────────────────────────
+// â”€â”€ POST /api/admin/sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 router.post("/sync", ...adminGuard, async (req: Request, res: Response) => {
   if (!isConfigured()) {
@@ -141,7 +141,7 @@ router.post("/sync", ...adminGuard, async (req: Request, res: Response) => {
   }
 });
 
-// ── PATCH /api/admin/matches/:id — carga manual de resultado ─────────────────
+// â”€â”€ PATCH /api/admin/matches/:id â€” carga manual de resultado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const resultSchema = z.object({
   homeGoals: z.number().int().min(0).max(30),
@@ -153,7 +153,7 @@ router.patch("/matches/:id", ...adminGuard, async (req: Request, res: Response) 
   const { id } = req.params;
   const parsed = resultSchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: "homeGoals y awayGoals deben ser enteros ≥ 0" });
+    return res.status(400).json({ error: "homeGoals y awayGoals deben ser enteros â‰¥ 0" });
   }
   const { homeGoals, awayGoals, penaltyWinner } = parsed.data;
 
@@ -173,7 +173,7 @@ router.patch("/matches/:id", ...adminGuard, async (req: Request, res: Response) 
   });
 });
 
-// ── PATCH /api/admin/matches/:id/teams — editar nombres de equipos ───────────
+// â”€â”€ PATCH /api/admin/matches/:id/teams â€” editar nombres de equipos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const teamsSchema = z.object({
   homeTeam: z.string().min(1).max(60),
@@ -196,7 +196,7 @@ router.patch("/matches/:id/teams", ...adminGuard, async (req: Request, res: Resp
   res.json({ message: "Equipos actualizados", match: updated });
 });
 
-// ── DELETE /api/admin/matches/:id/result — borrar resultado ──────────────────
+// â”€â”€ DELETE /api/admin/matches/:id/result â€” borrar resultado â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 router.delete("/matches/:id/result", ...adminGuard, async (req: Request, res: Response) => {
   const { id } = req.params;
@@ -208,3 +208,5 @@ router.delete("/matches/:id/result", ...adminGuard, async (req: Request, res: Re
 });
 
 export default router;
+
+

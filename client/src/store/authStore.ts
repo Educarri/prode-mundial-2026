@@ -14,28 +14,22 @@ interface AuthStore {
   isLoading: boolean;
   error: string | null;
 
-  // Actions
-  register: (
-    email: string,
-    username: string,
-    password: string
-  ) => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
+  fetchMe: () => Promise<void>;
   logout: () => void;
   setUser: (user: User | null) => void;
   setAccessToken: (token: string | null) => void;
   clearError: () => void;
-  loadFromStorage: () => void;
+  loadFromStorage: () => Promise<void>;
 }
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
-// Configurar axios con token por defecto
 const api = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
 });
 
-export const useAuthStore = create<AuthStore>((set) => ({
+export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   accessToken: null,
   isLoading: false,
@@ -54,66 +48,30 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
   clearError: () => set({ error: null }),
 
-  register: async (email, username, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      const { data } = await api.post("/auth/register", {
-        email,
-        username,
-        password,
-      });
-
-      set({
-        user: data.user,
-        accessToken: data.accessToken,
-        isLoading: false,
-      });
-
-      localStorage.setItem("accessToken", data.accessToken);
-      api.defaults.headers.common["Authorization"] = `Bearer ${data.accessToken}`;
-    } catch (error: any) {
-      const message =
-        error.response?.data?.error || "Error al registrarse";
-      set({ error: message, isLoading: false });
-      throw error;
-    }
-  },
-
-  login: async (email, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      const { data } = await api.post("/auth/login", {
-        email,
-        password,
-      });
-
-      set({
-        user: data.user,
-        accessToken: data.accessToken,
-        isLoading: false,
-      });
-
-      localStorage.setItem("accessToken", data.accessToken);
-      api.defaults.headers.common["Authorization"] = `Bearer ${data.accessToken}`;
-    } catch (error: any) {
-      const message =
-        error.response?.data?.error || "Error al iniciar sesión";
-      set({ error: message, isLoading: false });
-      throw error;
-    }
+  fetchMe: async () => {
+    const { data } = await api.get("/auth/me");
+    set({ user: data.user });
   },
 
   logout: () => {
+    api.post("/auth/logout").catch(() => {});
     set({ user: null, accessToken: null });
     localStorage.removeItem("accessToken");
     delete api.defaults.headers.common["Authorization"];
   },
 
-  loadFromStorage: () => {
+  loadFromStorage: async () => {
     const token = localStorage.getItem("accessToken");
-    if (token) {
-      set({ accessToken: token });
-      api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    if (!token) return;
+    set({ accessToken: token });
+    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    try {
+      await get().fetchMe();
+    } catch {
+      // token expirado o inválido — limpiar
+      set({ accessToken: null, user: null });
+      localStorage.removeItem("accessToken");
+      delete api.defaults.headers.common["Authorization"];
     }
   },
 }));

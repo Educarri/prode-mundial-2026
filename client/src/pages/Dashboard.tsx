@@ -120,9 +120,17 @@ function useCountdown(date: Date) {
 }
 
 function NextMatchBanner({ matches }: { matches: Match[] }) {
-  const next = [...matches]
-    .filter((m) => !m.isPlayed && !m.userPrediction)
-    .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime())[0] ?? null;
+  const upcoming = [...matches]
+    .filter((m) => !m.isPlayed)
+    .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime());
+
+  const next = upcoming[0] ?? null;
+
+  // Todos los partidos del mismo día calendario (UTC) que el próximo
+  const nextDay = next ? new Date(next.scheduledDate).toISOString().slice(0, 10) : null;
+  const dayMatches = nextDay
+    ? upcoming.filter((m) => new Date(m.scheduledDate).toISOString().slice(0, 10) === nextDay)
+    : [];
 
   const cutoff = next
     ? new Date(new Date(next.scheduledDate).getTime() - 2 * 60 * 60 * 1000)
@@ -134,31 +142,41 @@ function NextMatchBanner({ matches }: { matches: Match[] }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className="mb-5 bg-gradient-to-r from-blue-900/50 via-blue-800/30 to-slate-800/40 border border-blue-600/30 rounded-xl p-4 flex flex-col sm:flex-row items-center gap-4">
-      <div className="flex-1 flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-blue-500/20 flex items-center justify-center flex-shrink-0 text-xl">
-          ⚽
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] text-blue-400 font-semibold uppercase tracking-wide mb-0.5">
-            Próximo sin predecir · cierra en
-          </p>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`fi fi-${teamFlagCode(next.homeTeam)} text-base`} />
-            <span className="text-sm font-bold text-white">{next.homeTeam}</span>
-            <span className="text-slate-500 text-xs font-bold">vs</span>
-            <span className="text-sm font-bold text-white">{next.awayTeam}</span>
-            <span className={`fi fi-${teamFlagCode(next.awayTeam)} text-base`} />
+    <div className="mb-5 bg-gradient-to-r from-blue-900/50 via-blue-800/30 to-slate-800/40 border border-blue-600/30 rounded-xl p-4">
+      {/* Header con countdown */}
+      <div className="flex items-center justify-between gap-4 mb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-blue-500/20 flex items-center justify-center text-base flex-shrink-0">
+            ⚽
           </div>
+          <p className="text-[11px] text-blue-400 font-semibold uppercase tracking-wide">
+            Próxima fecha · cierra en
+          </p>
+        </div>
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {([{ val: hours, label: "hs" }, { val: minutes, label: "min" }, { val: seconds, label: "seg" }] as const).map(({ val, label }) => (
+            <div key={label} className="flex flex-col items-center">
+              <div className="bg-slate-900/80 border border-blue-700/30 rounded-lg px-2 py-1 min-w-[38px] text-center">
+                <span className="text-sm font-black text-white font-mono tabular-nums">{pad(val)}</span>
+              </div>
+              <span className="text-[9px] text-slate-500 mt-0.5">{label}</span>
+            </div>
+          ))}
         </div>
       </div>
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        {([{ val: hours, label: "hs" }, { val: minutes, label: "min" }, { val: seconds, label: "seg" }] as const).map(({ val, label }) => (
-          <div key={label} className="flex flex-col items-center">
-            <div className="bg-slate-900/80 border border-blue-700/30 rounded-lg px-2.5 py-1.5 min-w-[44px] text-center">
-              <span className="text-lg font-black text-white font-mono tabular-nums">{pad(val)}</span>
-            </div>
-            <span className="text-[10px] text-slate-500 mt-0.5">{label}</span>
+
+      {/* Partidos del día */}
+      <div className="space-y-2">
+        {dayMatches.map((m) => (
+          <div key={m.id} className="flex items-center gap-2 bg-slate-900/30 rounded-lg px-3 py-2">
+            <span className={`fi fi-${teamFlagCode(m.homeTeam)} text-sm`} />
+            <span className="text-xs font-bold text-white">{m.homeTeam}</span>
+            <span className="text-slate-600 text-[10px] font-bold mx-1">vs</span>
+            <span className="text-xs font-bold text-white">{m.awayTeam}</span>
+            <span className={`fi fi-${teamFlagCode(m.awayTeam)} text-sm`} />
+            {m.userPrediction && (
+              <span className="ml-auto text-[10px] text-green-400 font-semibold">✓ predicho</span>
+            )}
           </div>
         ))}
       </div>
@@ -542,8 +560,54 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Ranking */}
-          <div className="lg:col-span-1">
+          {/* Sidebar derecha */}
+          <div className="lg:col-span-1 space-y-4">
+
+            {/* Ligas — arriba del ranking */}
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-400" />
+                  Mis Ligas
+                </h2>
+                <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition">
+                  Ver todas →
+                </Link>
+              </div>
+              {myLeagues.length === 0 ? (
+                <div className="text-center py-3">
+                  <p className="text-xs text-slate-500 mb-2">No estás en ninguna liga</p>
+                  <Link
+                    to="/leagues"
+                    className="text-xs text-blue-400 hover:text-blue-300 transition underline"
+                  >
+                    Crear o unirme a una
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {myLeagues.slice(0, 3).map((league) => (
+                    <Link
+                      key={league.id}
+                      to={`/leagues/${league.id}`}
+                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-700/40 hover:bg-slate-700/70 transition"
+                    >
+                      <span className="text-sm font-medium text-white truncate">{league.name}</span>
+                      <span className="text-xs text-slate-500 flex-shrink-0 ml-2">
+                        {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
+                      </span>
+                    </Link>
+                  ))}
+                  {myLeagues.length > 3 && (
+                    <p className="text-xs text-slate-600 text-center pt-1">
+                      +{myLeagues.length - 3} más
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Ranking */}
             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 lg:sticky lg:top-24">
               <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <Trophy className="w-5 h-5 text-yellow-400" />
@@ -597,60 +661,20 @@ export default function Dashboard() {
               )}
             </div>
 
-            {/* Ligas */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 mt-4">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-400" />
-                  Mis Ligas
-                </h2>
-                <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition">
-                  Ver todas →
-                </Link>
-              </div>
-              {myLeagues.length === 0 ? (
-                <div className="text-center py-3">
-                  <p className="text-xs text-slate-500 mb-2">No estás en ninguna liga</p>
-                  <Link
-                    to="/leagues"
-                    className="text-xs text-blue-400 hover:text-blue-300 transition underline"
-                  >
-                    Crear o unirme a una
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {myLeagues.slice(0, 3).map((league) => (
-                    <Link
-                      key={league.id}
-                      to={`/leagues/${league.id}`}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-700/40 hover:bg-slate-700/70 transition"
-                    >
-                      <span className="text-sm font-medium text-white truncate">{league.name}</span>
-                      <span className="text-xs text-slate-500 flex-shrink-0 ml-2">
-                        {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
-                      </span>
-                    </Link>
-                  ))}
-                  {myLeagues.length > 3 && (
-                    <p className="text-xs text-slate-600 text-center pt-1">
-                      +{myLeagues.length - 3} más
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
             {/* Cafecito */}
             {import.meta.env.VITE_CAFECITO_USER && (
-              <div className="mt-4">
+              <div className="bg-slate-800/50 border border-slate-700/60 rounded-xl p-4">
+                <p className="text-xs font-semibold text-slate-300 mb-1">¿Te gustó el prode?</p>
+                <p className="text-[11px] text-slate-500 mb-3 leading-relaxed">
+                  Cafecito es una plataforma argentina para apoyar a creadores independientes. Si querés colaborar con el proyecto, podés invitarme un café — es completamente voluntario.
+                </p>
                 <a
                   href={`https://cafecito.app/${import.meta.env.VITE_CAFECITO_USER}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-sm font-medium transition"
+                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-sm font-medium transition"
                 >
-                  ☕ Invitame un café
+                  ☕ Invitame un café en Cafecito
                 </a>
               </div>
             )}

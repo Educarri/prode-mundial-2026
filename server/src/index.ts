@@ -1,8 +1,15 @@
 import express, { Express, Request, Response, NextFunction } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
+import passport from "passport";
 import dotenv from "dotenv";
 import rateLimit from "express-rate-limit";
-import { PrismaClient } from "@prisma/client";
+
+// Cargar variables de entorno primero
+dotenv.config();
+
+import { prisma } from "./lib/prisma.js";
+import "./config/passport.js";
 
 // Importar rutas
 import authRoutes from "./routes/auth.js";
@@ -12,11 +19,7 @@ import scoresRoutes from "./routes/scores.js";
 import adminRoutes from "./routes/admin.js";
 import leaguesRoutes from "./routes/leagues.js";
 
-// Cargar variables de entorno
-dotenv.config();
-
 const app: Express = express();
-const prisma = new PrismaClient();
 
 const PORT = process.env.PORT || 3000;
 const NODE_ENV = process.env.NODE_ENV || "development";
@@ -25,7 +28,7 @@ const NODE_ENV = process.env.NODE_ENV || "development";
 // MIDDLEWARE DE SEGURIDAD
 // ============================================================================
 
-// 1. CORS - Restringir origen
+// 1. CORS
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "http://localhost:5173",
@@ -35,22 +38,24 @@ app.use(
   })
 );
 
-// 2. Body parser con límite de tamaño
+// 2. Body parser + cookie parser + passport
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ limit: "10mb", extended: true }));
+app.use(cookieParser());
+app.use(passport.initialize());
 
 // 3. Rate Limiting (15 requests / minuto por IP)
 const limiter = rateLimit({
-  windowMs: 60 * 1000, // 1 minuto
+  windowMs: 60 * 1000,
   max: 15,
-  message: "Demasiadas peticiones desde esta IP, intenta más tarde.",
+  message: "Demasiadas peticiones desde esta IP, intenta mas tarde.",
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => NODE_ENV === "development", // No limitar en desarrollo
+  skip: () => NODE_ENV === "development",
 });
 app.use(limiter);
 
-// Rate límite más estricto para auth (5 intentos / 15 minutos)
+// Rate limite para auth (5 intentos fallidos / 15 minutos)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
@@ -58,7 +63,7 @@ const authLimiter = rateLimit({
   message: "Demasiados intentos fallidos. Intenta en 15 minutos.",
 });
 
-// 4. Logging de requests (en producción usar Morgan)
+// 4. Logging
 app.use((req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   res.on("finish", () => {
@@ -89,7 +94,6 @@ app.use("/api/scores", scoresRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/leagues", leaguesRoutes);
 
-// Health check
 app.get("/api/health", (req: Request, res: Response) => {
   res.json({ status: "OK", timestamp: new Date().toISOString() });
 });
@@ -98,25 +102,19 @@ app.get("/api/health", (req: Request, res: Response) => {
 // ERROR HANDLING
 // ============================================================================
 
-// 404 handler
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: "Ruta no encontrada" });
 });
 
-// Error handler global
-app.use(
-  (err: any, req: Request, res: Response, next: NextFunction) => {
-    console.error("Error:", err);
-
-    const statusCode = err.statusCode || 500;
-    const message = err.message || "Error interno del servidor";
-
-    res.status(statusCode).json({
-      error: message,
-      ...(NODE_ENV === "development" && { details: err.stack }),
-    });
-  }
-);
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error("Error:", err);
+  const statusCode = err.statusCode || 500;
+  const message = err.message || "Error interno del servidor";
+  res.status(statusCode).json({
+    error: message,
+    ...(NODE_ENV === "development" && { details: err.stack }),
+  });
+});
 
 // ============================================================================
 // STARTUP
@@ -124,24 +122,21 @@ app.use(
 
 const startServer = async () => {
   try {
-    // Verificar conexión a BD
     await prisma.$queryRaw`SELECT 1`;
-    console.log("✓ Conexión a BD exitosa");
+    console.log("Conexion a BD exitosa");
 
     app.listen(PORT, () => {
-      console.log(`\n🚀 Servidor corriendo en http://localhost:${PORT}`);
-      console.log(`📊 Ambiente: ${NODE_ENV}`);
-      console.log(`🔐 CORS origen: ${process.env.CORS_ORIGIN}\n`);
+      console.log(`\nServidor corriendo en http://localhost:${PORT}`);
+      console.log(`Ambiente: ${NODE_ENV}`);
+      console.log(`CORS origen: ${process.env.CORS_ORIGIN}\n`);
     });
   } catch (error) {
-    console.error("❌ Error al conectar BD:", error);
+    console.error("Error al conectar BD:", error);
     process.exit(1);
   }
 };
 
-// Graceful shutdown
 process.on("SIGINT", async () => {
-  console.log("\n⏹️  Apagando servidor...");
   await prisma.$disconnect();
   process.exit(0);
 });

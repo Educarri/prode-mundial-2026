@@ -1,107 +1,19 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuthStore } from "../store/authStore";
-import { Mail, Lock, User, AlertCircle, Loader } from "lucide-react";
-import clsx from "clsx";
+import { useSearchParams } from "react-router-dom";
+import { AlertCircle } from "lucide-react";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 export default function AuthPage() {
-  const navigate = useNavigate();
-  const { login, register, error, isLoading, clearError } = useAuthStore();
+  const [searchParams] = useSearchParams();
+  const hasError = searchParams.get("error");
 
-  const [isLogin, setIsLogin] = useState(true);
-  const [formData, setFormData] = useState({
-    email: "",
-    username: "",
-    password: "",
-    confirmPassword: "",
-  });
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Limpiar error del campo al escribir
-    if (validationErrors[name]) {
-      setValidationErrors((prev) => {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      });
-    }
-  };
-
-  const validateForm = () => {
-    const errors: Record<string, string> = {};
-
-    if (!formData.email) {
-      errors.email = "Email requerido";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = "Email inválido";
-    }
-
-    if (!isLogin) {
-      if (!formData.username) {
-        errors.username = "Username requerido";
-      } else if (formData.username.length < 3) {
-        errors.username = "Username mínimo 3 caracteres";
-      }
-
-      if (!formData.password) {
-        errors.password = "Contraseña requerida";
-      } else if (formData.password.length < 8) {
-        errors.password = "Contraseña mínimo 8 caracteres";
-      } else if (!/[A-Z]/.test(formData.password)) {
-        errors.password = "Necesita mayúscula";
-      } else if (!/[0-9]/.test(formData.password)) {
-        errors.password = "Necesita número";
-      }
-
-      if (formData.password !== formData.confirmPassword) {
-        errors.confirmPassword = "Las contraseñas no coinciden";
-      }
-    } else {
-      if (!formData.password) {
-        errors.password = "Contraseña requerida";
-      }
-    }
-
-    setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearError();
-
-    if (!validateForm()) return;
-
-    try {
-      if (isLogin) {
-        await login(formData.email, formData.password);
-      } else {
-        await register(formData.email, formData.username, formData.password);
-      }
-      navigate("/dashboard");
-    } catch (err) {
-      // El error ya está en el store
-    }
-  };
-
-  const toggleMode = () => {
-    setIsLogin(!isLogin);
-    setFormData({
-      email: "",
-      username: "",
-      password: "",
-      confirmPassword: "",
-    });
-    setValidationErrors({});
-    clearError();
+  const handleGoogleLogin = () => {
+    window.location.href = `${API_URL}/auth/google`;
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative elements */}
+      {/* Decorative blobs */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse" />
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" />
@@ -119,206 +31,51 @@ export default function AuthPage() {
 
         {/* Card */}
         <div className="bg-slate-800/80 backdrop-blur-md border border-slate-700 rounded-2xl p-8 shadow-2xl">
-          {/* Error message */}
-          {error && (
-            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3 animate-shake">
+          {hasError && (
+            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-              <p className="text-red-300 text-sm">{error}</p>
+              <p className="text-red-300 text-sm">
+                No se pudo iniciar sesión con Google. Intentá de nuevo.
+              </p>
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-300 mb-2">
-                Email
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3.5 w-5 h-5 text-slate-500" />
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className={clsx(
-                    "w-full pl-10 pr-4 py-2.5 bg-slate-700/50 border rounded-lg",
-                    "text-white placeholder-slate-500 outline-none transition",
-                    "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20",
-                    validationErrors.email && "border-red-500"
-                  )}
-                  placeholder="tu@email.com"
-                  disabled={isLoading}
-                />
-              </div>
-              {validationErrors.email && (
-                <p className="mt-1.5 text-xs text-red-400">{validationErrors.email}</p>
-              )}
-            </div>
+          <p className="text-center text-slate-400 text-sm mb-6">
+            Ingresá con tu cuenta de Google para empezar a predecir
+          </p>
 
-            {/* Username (solo en registro) */}
-            {!isLogin && (
-              <div>
-                <label htmlFor="username" className="block text-sm font-medium text-slate-300 mb-2">
-                  Username
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3.5 w-5 h-5 text-slate-500" />
-                  <input
-                    type="text"
-                    id="username"
-                    name="username"
-                    value={formData.username}
-                    onChange={handleChange}
-                    className={clsx(
-                      "w-full pl-10 pr-4 py-2.5 bg-slate-700/50 border rounded-lg",
-                      "text-white placeholder-slate-500 outline-none transition",
-                      "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20",
-                      validationErrors.username && "border-red-500"
-                    )}
-                    placeholder="tu_username"
-                    disabled={isLoading}
-                  />
-                </div>
-                {validationErrors.username && (
-                  <p className="mt-1.5 text-xs text-red-400">{validationErrors.username}</p>
-                )}
-              </div>
-            )}
-
-            {/* Password */}
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-300 mb-2">
-                Contraseña
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3.5 w-5 h-5 text-slate-500" />
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className={clsx(
-                    "w-full pl-10 pr-4 py-2.5 bg-slate-700/50 border rounded-lg",
-                    "text-white placeholder-slate-500 outline-none transition",
-                    "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20",
-                    validationErrors.password && "border-red-500"
-                  )}
-                  placeholder="••••••••"
-                  disabled={isLoading}
-                />
-              </div>
-              {validationErrors.password && (
-                <p className="mt-1.5 text-xs text-red-400">{validationErrors.password}</p>
-              )}
-              {!isLogin && (
-                <p className="mt-1.5 text-xs text-slate-500">
-                  Min 8 caracteres, mayúscula, número
-                </p>
-              )}
-            </div>
-
-            {/* Confirm Password (solo en registro) */}
-            {!isLogin && (
-              <div>
-                <label htmlFor="confirmPassword" className="block text-sm font-medium text-slate-300 mb-2">
-                  Confirmar Contraseña
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3.5 w-5 h-5 text-slate-500" />
-                  <input
-                    type="password"
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    className={clsx(
-                      "w-full pl-10 pr-4 py-2.5 bg-slate-700/50 border rounded-lg",
-                      "text-white placeholder-slate-500 outline-none transition",
-                      "focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20",
-                      validationErrors.confirmPassword && "border-red-500"
-                    )}
-                    placeholder="••••••••"
-                    disabled={isLoading}
-                  />
-                </div>
-                {validationErrors.confirmPassword && (
-                  <p className="mt-1.5 text-xs text-red-400">{validationErrors.confirmPassword}</p>
-                )}
-              </div>
-            )}
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={clsx(
-                "w-full py-2.5 px-4 rounded-lg font-semibold transition",
-                "bg-gradient-to-r from-blue-500 to-purple-600",
-                "text-white hover:opacity-90",
-                "disabled:opacity-50 disabled:cursor-not-allowed",
-                "flex items-center justify-center gap-2 mt-6"
-              )}
-            >
-              {isLoading ? (
-                <>
-                  <Loader className="w-5 h-5 animate-spin" />
-                  Procesando...
-                </>
-              ) : (
-                isLogin ? "Iniciar Sesión" : "Registrarse"
-              )}
-            </button>
-          </form>
-
-          {/* Toggle */}
-          <div className="mt-6 text-center border-t border-slate-700 pt-6">
-            <p className="text-slate-400 text-sm">
-              {isLogin ? "¿No tienes cuenta? " : "¿Ya tienes cuenta? "}
-              <button
-                type="button"
-                onClick={toggleMode}
-                disabled={isLoading}
-                className="text-blue-400 hover:text-blue-300 font-semibold transition"
-              >
-                {isLogin ? "Registrarse" : "Iniciar Sesión"}
-              </button>
-            </p>
-          </div>
+          <button
+            onClick={handleGoogleLogin}
+            className="w-full flex items-center justify-center gap-3 py-3 px-4 bg-white hover:bg-gray-50 text-gray-700 font-semibold rounded-lg transition shadow-md hover:shadow-lg"
+          >
+            <GoogleIcon />
+            Continuar con Google
+          </button>
         </div>
 
-        {/* Footer */}
         <p className="text-center text-slate-500 text-xs mt-6">
           Copa Mundial FIFA 2026 • Predictor
         </p>
       </div>
 
-      {/* CSS for animations */}
       <style>{`
         @keyframes fade-in {
-          from {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
         }
-        .animate-fade-in {
-          animation: fade-in 0.6s ease-out;
-        }
-        @keyframes shake {
-          0%, 100% { transform: translateX(0); }
-          25% { transform: translateX(-5px); }
-          75% { transform: translateX(5px); }
-        }
-        .animate-shake {
-          animation: shake 0.4s ease-in-out;
-        }
+        .animate-fade-in { animation: fade-in 0.6s ease-out; }
       `}</style>
     </div>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
   );
 }

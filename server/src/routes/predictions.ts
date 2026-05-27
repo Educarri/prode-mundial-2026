@@ -1,18 +1,18 @@
-import { Router, Request, Response } from "express";
+﻿import { Router, Request, Response } from "express";
 import { z } from "zod";
-import { prisma } from "../index.js";
+import { prisma } from "../lib/prisma.js";
 import { authenticateToken, authorizeUser } from "../middleware/auth.js";
 
 const router = Router();
 
 // ============================================================================
-// SCHEMAS DE VALIDACIÓN
+// SCHEMAS DE VALIDACIÃ“N
 // ============================================================================
 
 const createPredictionSchema = z.object({
   matchId: z.string().min(1, "matchId requerido"),
-  predictedHomeGoals: z.number().int().min(0).max(10, "Máximo 10 goles esperados"),
-  predictedAwayGoals: z.number().int().min(0).max(10, "Máximo 10 goles esperados"),
+  predictedHomeGoals: z.number().int().min(0).max(10, "MÃ¡ximo 10 goles esperados"),
+  predictedAwayGoals: z.number().int().min(0).max(10, "MÃ¡ximo 10 goles esperados"),
   penaltyPick: z.enum(["home", "away"]).nullable().optional(),
 });
 
@@ -93,7 +93,7 @@ router.get(
 
 /**
  * POST /api/predictions
- * Crear nueva predicción
+ * Crear nueva predicciÃ³n
  * Body: { matchId, predictedHomeGoals, predictedAwayGoals }
  */
 router.post("/", authenticateToken, async (req: Request, res: Response) => {
@@ -117,7 +117,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Partido no encontrado" });
     }
 
-    // Verificar que falten más de 2 horas para el partido
+    // Verificar que falten mÃ¡s de 2 horas para el partido
     const cutoff = new Date(match.scheduledDate.getTime() - 2 * 60 * 60 * 1000);
     if (new Date() > cutoff) {
       return res
@@ -125,7 +125,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
         .json({ error: "Las predicciones cierran 2 horas antes del partido" });
     }
 
-    // Verificar que el usuario no tenga ya una predicción para este partido
+    // Verificar que el usuario no tenga ya una predicciÃ³n para este partido
     const existingPrediction = await prisma.prediction.findUnique({
       where: {
         userId_matchId: {
@@ -138,10 +138,10 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
     if (existingPrediction) {
       return res
         .status(409)
-        .json({ error: "Ya tienes una predicción para este partido" });
+        .json({ error: "Ya tienes una predicciÃ³n para este partido" });
     }
 
-    // Crear predicción
+    // Crear predicciÃ³n
     const prediction = await prisma.prediction.create({
       data: {
         userId,
@@ -166,7 +166,7 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
     await updateUserPredictionCount(userId);
 
     res.status(201).json({
-      message: "Predicción creada exitosamente",
+      message: "PredicciÃ³n creada exitosamente",
       prediction: {
         id: prediction.id,
         matchId: prediction.matchId,
@@ -179,14 +179,14 @@ router.post("/", authenticateToken, async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error("Error al crear predicción:", error);
-    res.status(500).json({ error: "Error al crear predicción" });
+    console.error("Error al crear predicciÃ³n:", error);
+    res.status(500).json({ error: "Error al crear predicciÃ³n" });
   }
 });
 
 /**
  * PATCH /api/predictions/:id
- * Actualizar predicción existente (solo si el partido aún no comenzó)
+ * Actualizar predicciÃ³n existente (solo si el partido aÃºn no comenzÃ³)
  * Body: { predictedHomeGoals, predictedAwayGoals }
  */
 router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
@@ -213,32 +213,32 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
     ) {
       return res
         .status(400)
-        .json({ error: "Los goles deben ser números enteros no negativos" });
+        .json({ error: "Los goles deben ser nÃºmeros enteros no negativos" });
     }
 
-    // Obtener predicción
+    // Obtener predicciÃ³n
     const prediction = await prisma.prediction.findUnique({
       where: { id },
       include: { match: true },
     });
 
     if (!prediction) {
-      return res.status(404).json({ error: "Predicción no encontrada" });
+      return res.status(404).json({ error: "PredicciÃ³n no encontrada" });
     }
 
     // Verificar que pertenece al usuario
     if (prediction.userId !== userId) {
       return res
         .status(403)
-        .json({ error: "No autorizado para actualizar esta predicción" });
+        .json({ error: "No autorizado para actualizar esta predicciÃ³n" });
     }
 
     // Verificar que el partido no se haya jugado ya
     if (prediction.match.homeGoals !== null) {
-      return res.status(400).json({ error: "No se puede modificar la predicción de un partido ya jugado" });
+      return res.status(400).json({ error: "No se puede modificar la predicciÃ³n de un partido ya jugado" });
     }
 
-    // Verificar que falten más de 2 horas para el partido
+    // Verificar que falten mÃ¡s de 2 horas para el partido
     const cutoff = new Date(prediction.match.scheduledDate.getTime() - 2 * 60 * 60 * 1000);
     if (new Date() > cutoff) {
       return res
@@ -246,7 +246,7 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
         .json({ error: "Las predicciones cierran 2 horas antes del partido" });
     }
 
-    // Actualizar predicción
+    // Actualizar predicciÃ³n
     const updatedPrediction = await prisma.prediction.update({
       where: { id },
       data: {
@@ -268,7 +268,7 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
     });
 
     res.json({
-      message: "Predicción actualizada exitosamente",
+      message: "PredicciÃ³n actualizada exitosamente",
       prediction: {
         id: updatedPrediction.id,
         matchId: updatedPrediction.matchId,
@@ -281,43 +281,43 @@ router.patch("/:id", authenticateToken, async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error("Error al actualizar predicción:", error);
-    res.status(500).json({ error: "Error al actualizar predicción" });
+    console.error("Error al actualizar predicciÃ³n:", error);
+    res.status(500).json({ error: "Error al actualizar predicciÃ³n" });
   }
 });
 
 /**
  * DELETE /api/predictions/:id
- * Eliminar predicción (solo si el partido aún no comenzó)
+ * Eliminar predicciÃ³n (solo si el partido aÃºn no comenzÃ³)
  */
 router.delete("/:id", authenticateToken, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const userId = req.userId!;
 
-    // Obtener predicción
+    // Obtener predicciÃ³n
     const prediction = await prisma.prediction.findUnique({
       where: { id },
       include: { match: true },
     });
 
     if (!prediction) {
-      return res.status(404).json({ error: "Predicción no encontrada" });
+      return res.status(404).json({ error: "PredicciÃ³n no encontrada" });
     }
 
     // Verificar que pertenece al usuario
     if (prediction.userId !== userId) {
       return res
         .status(403)
-        .json({ error: "No autorizado para eliminar esta predicción" });
+        .json({ error: "No autorizado para eliminar esta predicciÃ³n" });
     }
 
     // Verificar que el partido no se haya jugado ya
     if (prediction.match.homeGoals !== null) {
-      return res.status(400).json({ error: "No se puede eliminar la predicción de un partido ya jugado" });
+      return res.status(400).json({ error: "No se puede eliminar la predicciÃ³n de un partido ya jugado" });
     }
 
-    // Verificar que falten más de 2 horas para el partido
+    // Verificar que falten mÃ¡s de 2 horas para el partido
     const cutoff = new Date(prediction.match.scheduledDate.getTime() - 2 * 60 * 60 * 1000);
     if (new Date() > cutoff) {
       return res
@@ -325,7 +325,7 @@ router.delete("/:id", authenticateToken, async (req: Request, res: Response) => 
         .json({ error: "Las predicciones cierran 2 horas antes del partido" });
     }
 
-    // Eliminar predicción
+    // Eliminar predicciÃ³n
     await prisma.prediction.delete({
       where: { id },
     });
@@ -333,10 +333,10 @@ router.delete("/:id", authenticateToken, async (req: Request, res: Response) => 
     // Actualizar contador de predicciones del usuario
     await updateUserPredictionCount(userId);
 
-    res.json({ message: "Predicción eliminada exitosamente" });
+    res.json({ message: "PredicciÃ³n eliminada exitosamente" });
   } catch (error) {
-    console.error("Error al eliminar predicción:", error);
-    res.status(500).json({ error: "Error al eliminar predicción" });
+    console.error("Error al eliminar predicciÃ³n:", error);
+    res.status(500).json({ error: "Error al eliminar predicciÃ³n" });
   }
 });
 
@@ -363,3 +363,5 @@ async function updateUserPredictionCount(userId: string) {
 }
 
 export default router;
+
+
