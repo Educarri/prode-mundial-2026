@@ -326,23 +326,44 @@ export default function LandingPage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-slate-800 py-8 px-4 text-center space-y-4">
-        {import.meta.env.VITE_CAFECITO_USER && (
-          <div className="flex flex-col items-center gap-2">
-            <p className="text-slate-500 text-xs">Te gusto el prode? Si queres apoyar el proyecto</p>
+      <footer className="border-t border-slate-800 py-10 px-4">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+
+          {/* Autor */}
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+              EC
+            </div>
+            <div className="text-left">
+              <p className="text-sm font-semibold text-white">Carrizo Eduardo</p>
+              <a
+                href="https://www.linkedin.com/in/carrizo-eduardo/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-blue-400 hover:text-blue-300 transition"
+              >
+                linkedin.com/in/carrizo-eduardo
+              </a>
+            </div>
+          </div>
+
+          {/* Centro */}
+          <p className="text-slate-600 text-xs text-center">
+            Prode Mundial 2026 · Proyecto personal · No oficial
+          </p>
+
+          {/* Cafecito */}
+          {import.meta.env.VITE_CAFECITO_USER && (
             <a
               href={`https://cafecito.app/${import.meta.env.VITE_CAFECITO_USER}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-sm font-medium transition"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF5A5A]/10 hover:bg-[#FF5A5A]/20 border border-[#FF5A5A]/30 text-[#FF8080] hover:text-[#FF5A5A] text-xs font-medium transition flex-shrink-0"
             >
-              Invitame un cafe en Cafecito
+              ☕ Cafecito
             </a>
-          </div>
-        )}
-        <p className="text-slate-600 text-sm">
-          Prode Mundial 2026 · Proyecto personal · No oficial
-        </p>
+          )}
+        </div>
       </footer>
     </div>
   );
