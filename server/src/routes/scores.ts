@@ -282,6 +282,111 @@ router.get(
   }
 );
 
+/**
+ * GET /api/scores/my-stats
+ * Estadísticas detalladas del usuario autenticado para la página /stats
+ */
+router.get("/my-stats", authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const userId = req.userId!;
+
+    const [predictions, allMatches, score] = await Promise.all([
+      prisma.prediction.findMany({
+        where: { userId },
+        include: {
+          match: {
+            select: {
+              id: true,
+              homeTeam: true,
+              awayTeam: true,
+              scheduledDate: true,
+              phase: true,
+              group: true,
+              homeGoals: true,
+              awayGoals: true,
+            },
+          },
+        },
+        orderBy: { match: { scheduledDate: "asc" } },
+      }),
+      prisma.match.findMany({
+        where: { homeGoals: { not: null } },
+        select: { id: true },
+      }),
+      prisma.score.findUnique({ where: { userId } }),
+    ]);
+
+    const playedMatchIds = new Set(allMatches.map((m) => m.id));
+    const predictedMatchIds = new Set(predictions.map((p) => p.matchId));
+
+    const exactas   = predictions.filter((p) => p.pointsEarned === 12);
+    const ganador   = predictions.filter((p) => p.pointsEarned >= 5 && p.pointsEarned < 12);
+    const parcial   = predictions.filter((p) => p.pointsEarned > 0 && p.pointsEarned < 5);
+    const mal       = predictions.filter((p) => p.pointsEarned === 0 && playedMatchIds.has(p.matchId));
+    const sinPredecir = [...playedMatchIds].filter((id) => !predictedMatchIds.has(id)).length;
+
+    // Agrupación por jornada (usando fecha ART UTC-3)
+    const toARTDate = (d: Date) =>
+      new Date(d.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+    const getJornada = (dateStr: string) => {
+      const d = toARTDate(new Date(dateStr));
+      if (d >= "2026-06-11" && d <= "2026-06-16") return "J1";
+      if (d >= "2026-06-19" && d <= "2026-06-24") return "J2";
+      return "J3";
+    };
+
+    const jornadaMap: Record<string, { label: string; pts: number; exactas: number; ganador: number; mal: number }> = {
+      J1: { label: "Jornada 1", pts: 0, exactas: 0, ganador: 0, mal: 0 },
+      J2: { label: "Jornada 2", pts: 0, exactas: 0, ganador: 0, mal: 0 },
+      J3: { label: "Jornada 3", pts: 0, exactas: 0, ganador: 0, mal: 0 },
+    };
+
+    let cumulative = 0;
+    const evolution: { date: string; pts: number; cumulative: number }[] = [];
+    const dateMap: Record<string, number> = {};
+
+    for (const pred of predictions) {
+      if (!playedMatchIds.has(pred.matchId)) continue;
+      const j = getJornada(pred.match.scheduledDate.toISOString());
+      if (jornadaMap[j]) {
+        jornadaMap[j].pts += pred.pointsEarned;
+        if (pred.pointsEarned === 12) jornadaMap[j].exactas++;
+        else if (pred.pointsEarned >= 5) jornadaMap[j].ganador++;
+        else if (pred.pointsEarned === 0) jornadaMap[j].mal++;
+      }
+      const day = toARTDate(pred.match.scheduledDate);
+      dateMap[day] = (dateMap[day] ?? 0) + pred.pointsEarned;
+    }
+
+    for (const [day, pts] of Object.entries(dateMap).sort()) {
+      cumulative += pts;
+      evolution.push({ date: day, pts, cumulative });
+    }
+
+    const jornadaData = Object.values(jornadaMap).filter(
+      (j) => j.pts > 0 || j.exactas > 0 || j.ganador > 0 || j.mal > 0
+    );
+
+    res.json({
+      summary: {
+        totalPoints: score?.totalPoints ?? 0,
+        exactas: exactas.length,
+        ganador: ganador.length,
+        parcial: parcial.length,
+        mal: mal.length,
+        sinPredecir,
+        totalPredicted: predictions.length,
+      },
+      byJornada: jornadaData,
+      evolution,
+    });
+  } catch (error) {
+    console.error("Error en GET /scores/my-stats:", error);
+    res.status(500).json({ error: "Error al obtener estadisticas" });
+  }
+});
+
 export default router;
 
 

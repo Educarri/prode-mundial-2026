@@ -347,6 +347,13 @@ export default function Dashboard() {
                 </Link>
               )}
               <Link
+                to="/stats"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 hover:text-white transition text-sm font-medium"
+              >
+                <TrendingUp className="w-4 h-4" />
+                <span className="hidden sm:inline">Mis stats</span>
+              </Link>
+              <Link
                 to="/info"
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 hover:text-white transition text-sm font-medium"
               >

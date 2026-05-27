@@ -3,6 +3,7 @@ import { useAuthStore } from "./store/authStore";
 import AuthPage from "./pages/AuthPage";
 import AuthCallback from "./pages/AuthCallback";
 import LandingPage from "./pages/LandingPage";
+import StatsPage from "./pages/StatsPage";
 import Dashboard from "./pages/Dashboard";
 import InfoPage from "./pages/InfoPage";
 import AdminPage from "./pages/AdminPage";
@@ -57,6 +58,14 @@ export default function App() {
         element={
           <PrivateRoute>
             <LeaguePage />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="/stats"
+        element={
+          <PrivateRoute>
+            <StatsPage />
           </PrivateRoute>
         }
       />
