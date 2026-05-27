@@ -126,10 +126,13 @@ function NextMatchBanner({ matches }: { matches: Match[] }) {
 
   const next = upcoming[0] ?? null;
 
-  // Todos los partidos del mismo día calendario (UTC) que el próximo
-  const nextDay = next ? new Date(next.scheduledDate).toISOString().slice(0, 10) : null;
+  // Comparar por fecha en ART (UTC-3) para no partir el día a medianoche UTC
+  const toARTDate = (d: Date) =>
+    new Date(d.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+  const nextDay = next ? toARTDate(new Date(next.scheduledDate)) : null;
   const dayMatches = nextDay
-    ? upcoming.filter((m) => new Date(m.scheduledDate).toISOString().slice(0, 10) === nextDay)
+    ? upcoming.filter((m) => toARTDate(new Date(m.scheduledDate)) === nextDay)
     : [];
 
   const cutoff = next
@@ -376,6 +379,11 @@ export default function Dashboard() {
           </div>
         )}
 
+        {/* Ligas — solo visible en mobile, arriba de los partidos */}
+        <div className="lg:hidden mb-6">
+          <LigasCard leagues={myLeagues} />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Matches */}
           <div className="lg:col-span-2">
@@ -563,48 +571,9 @@ export default function Dashboard() {
           {/* Sidebar derecha */}
           <div className="lg:col-span-1 space-y-4">
 
-            {/* Ligas — arriba del ranking */}
-            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-400" />
-                  Mis Ligas
-                </h2>
-                <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition">
-                  Ver todas →
-                </Link>
-              </div>
-              {myLeagues.length === 0 ? (
-                <div className="text-center py-3">
-                  <p className="text-xs text-slate-500 mb-2">No estás en ninguna liga</p>
-                  <Link
-                    to="/leagues"
-                    className="text-xs text-blue-400 hover:text-blue-300 transition underline"
-                  >
-                    Crear o unirme a una
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {myLeagues.slice(0, 3).map((league) => (
-                    <Link
-                      key={league.id}
-                      to={`/leagues/${league.id}`}
-                      className="flex items-center justify-between p-2.5 rounded-lg bg-slate-700/40 hover:bg-slate-700/70 transition"
-                    >
-                      <span className="text-sm font-medium text-white truncate">{league.name}</span>
-                      <span className="text-xs text-slate-500 flex-shrink-0 ml-2">
-                        {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
-                      </span>
-                    </Link>
-                  ))}
-                  {myLeagues.length > 3 && (
-                    <p className="text-xs text-slate-600 text-center pt-1">
-                      +{myLeagues.length - 3} más
-                    </p>
-                  )}
-                </div>
-              )}
+            {/* Ligas — solo visible en desktop (en mobile se muestra arriba) */}
+            <div className="hidden lg:block">
+              <LigasCard leagues={myLeagues} />
             </div>
 
             {/* Ranking */}
@@ -681,6 +650,50 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
+    </div>
+  );
+}
+
+// ── LigasCard ─────────────────────────────────────────────────────────────────
+
+function LigasCard({ leagues }: { leagues: { id: string; name: string; memberCount: number }[] }) {
+  return (
+    <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-base font-bold text-white flex items-center gap-2">
+          <Users className="w-5 h-5 text-blue-400" />
+          Mis Ligas
+        </h2>
+        <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition">
+          Ver todas →
+        </Link>
+      </div>
+      {leagues.length === 0 ? (
+        <div className="text-center py-3">
+          <p className="text-xs text-slate-500 mb-2">No estás en ninguna liga</p>
+          <Link to="/leagues" className="text-xs text-blue-400 hover:text-blue-300 transition underline">
+            Crear o unirme a una
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {leagues.slice(0, 3).map((league) => (
+            <Link
+              key={league.id}
+              to={`/leagues/${league.id}`}
+              className="flex items-center justify-between p-2.5 rounded-lg bg-slate-700/40 hover:bg-slate-700/70 transition"
+            >
+              <span className="text-sm font-medium text-white truncate">{league.name}</span>
+              <span className="text-xs text-slate-500 flex-shrink-0 ml-2">
+                {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
+              </span>
+            </Link>
+          ))}
+          {leagues.length > 3 && (
+            <p className="text-xs text-slate-600 text-center pt-1">+{leagues.length - 3} más</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
