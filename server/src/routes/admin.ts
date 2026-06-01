@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { authenticateToken } from "../middleware/auth.js";
-import { recalculateMatchScores } from "../utils/scoring.js";
+import { recalculateMatchScores, calculatePoints } from "../utils/scoring.js";
 import { fetchWorldCupFixtures, isConfigured, isFinished } from "../services/sportsApi.js";
 
 const router = Router();
@@ -205,6 +205,168 @@ router.delete("/matches/:id/result", ...adminGuard, async (req: Request, res: Re
 
   await prisma.match.update({ where: { id }, data: { homeGoals: null, awayGoals: null } });
   res.json({ message: "Resultado eliminado" });
+});
+
+// ── GET /api/admin/users ─────────────────────────────────────────────────────
+
+router.get("/users", ...adminGuard, async (req: Request, res: Response) => {
+  try {
+    const users = await prisma.user.findMany({
+      orderBy: [{ isAdmin: "desc" }, { createdAt: "asc" }],
+      include: { score: true },
+    });
+    res.json({
+      users: users.map((u) => ({
+        id: u.id,
+        username: u.username,
+        email: u.email,
+        isAdmin: u.isAdmin,
+        createdAt: u.createdAt,
+        totalPoints: u.score?.totalPoints ?? 0,
+        matchesPredicted: u.score?.matchesPredicted ?? 0,
+        accuracy:
+          (u.score?.matchesPredicted ?? 0) > 0
+            ? (((u.score?.correctResults ?? 0) / (u.score?.matchesPredicted ?? 1)) * 100).toFixed(1)
+            : "0",
+      })),
+    });
+  } catch (error) {
+    console.error("Error en GET /admin/users:", error);
+    res.status(500).json({ error: "Error al obtener usuarios" });
+  }
+});
+
+// ── PATCH /api/admin/users/:id/role ─────────────────────────────────────────
+
+router.patch("/users/:id/role", ...adminGuard, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { isAdmin } = req.body;
+  if (typeof isAdmin !== "boolean") {
+    return res.status(400).json({ error: "isAdmin debe ser boolean" });
+  }
+  if (id === req.userId) {
+    return res.status(400).json({ error: "No podés cambiarte el rol a vos mismo" });
+  }
+  try {
+    const updated = await prisma.user.update({ where: { id }, data: { isAdmin } });
+    res.json({ id: updated.id, username: updated.username, isAdmin: updated.isAdmin });
+  } catch {
+    res.status(404).json({ error: "Usuario no encontrado" });
+  }
+});
+
+// ── POST /api/admin/recalculate-all ─────────────────────────────────────────
+
+router.post("/recalculate-all", ...adminGuard, async (req: Request, res: Response) => {
+  try {
+    const playedMatches = await prisma.match.findMany({ where: { homeGoals: { not: null } } });
+
+    for (const match of playedMatches) {
+      const predictions = await prisma.prediction.findMany({ where: { matchId: match.id } });
+      if (predictions.length === 0) continue;
+      await prisma.$transaction(
+        predictions.map((pred) =>
+          prisma.prediction.update({
+            where: { id: pred.id },
+            data: {
+              pointsEarned: calculatePoints(
+                match.homeGoals!,
+                match.awayGoals!,
+                pred.predictedHomeGoals,
+                pred.predictedAwayGoals,
+                match.penaltyWinner,
+                pred.penaltyPick,
+              ),
+            },
+          })
+        )
+      );
+    }
+
+    const users = await prisma.user.findMany({ select: { id: true } });
+    await Promise.all(
+      users.map(async ({ id: userId }) => {
+        const [totalAgg, matchesPredicted, correctResults] = await Promise.all([
+          prisma.prediction.aggregate({ where: { userId }, _sum: { pointsEarned: true } }),
+          prisma.prediction.count({ where: { userId } }),
+          prisma.prediction.count({ where: { userId, pointsEarned: 12 } }),
+        ]);
+        await prisma.score.upsert({
+          where: { userId },
+          update: { totalPoints: totalAgg._sum.pointsEarned ?? 0, matchesPredicted, correctResults },
+          create: { userId, totalPoints: totalAgg._sum.pointsEarned ?? 0, matchesPredicted, correctResults },
+        });
+      })
+    );
+
+    res.json({ recalculated: playedMatches.length, usersUpdated: users.length });
+  } catch (error) {
+    console.error("Error en POST /admin/recalculate-all:", error);
+    res.status(500).json({ error: "Error al recalcular scores" });
+  }
+});
+
+// ── GET /api/admin/users/:userId/stats ──────────────────────────────────────
+
+router.get("/users/:userId/stats", ...adminGuard, async (req: Request, res: Response) => {
+  const { userId } = req.params;
+  try {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return res.status(404).json({ error: "Usuario no encontrado" });
+
+    const [predictions, allMatches, score] = await Promise.all([
+      prisma.prediction.findMany({
+        where: { userId },
+        include: {
+          match: {
+            select: {
+              homeTeam: true, awayTeam: true, scheduledDate: true,
+              homeGoals: true, awayGoals: true, phase: true,
+            },
+          },
+        },
+        orderBy: { match: { scheduledDate: "desc" } },
+      }),
+      prisma.match.findMany({ where: { homeGoals: { not: null } }, select: { id: true } }),
+      prisma.score.findUnique({ where: { userId } }),
+    ]);
+
+    const playedMatchIds = new Set(allMatches.map((m) => m.id));
+    const predictedMatchIds = new Set(predictions.map((p) => p.matchId));
+
+    const exactas     = predictions.filter((p) => p.pointsEarned === 12).length;
+    const ganador     = predictions.filter((p) => p.pointsEarned >= 5 && p.pointsEarned < 12).length;
+    const parcial     = predictions.filter((p) => p.pointsEarned > 0 && p.pointsEarned < 5).length;
+    const mal         = predictions.filter((p) => p.pointsEarned === 0 && playedMatchIds.has(p.matchId)).length;
+    const sinPredecir = [...playedMatchIds].filter((id) => !predictedMatchIds.has(id)).length;
+
+    const recentPredictions = predictions
+      .filter((p) => playedMatchIds.has(p.matchId))
+      .slice(0, 10)
+      .map((p) => ({
+        homeTeam: p.match.homeTeam,
+        awayTeam: p.match.awayTeam,
+        scheduledDate: p.match.scheduledDate,
+        homeGoals: p.match.homeGoals,
+        awayGoals: p.match.awayGoals,
+        predictedHome: p.predictedHomeGoals,
+        predictedAway: p.predictedAwayGoals,
+        pointsEarned: p.pointsEarned,
+      }));
+
+    res.json({
+      user: { id: user.id, username: user.username, email: user.email, isAdmin: user.isAdmin },
+      summary: {
+        totalPoints: score?.totalPoints ?? 0,
+        exactas, ganador, parcial, mal, sinPredecir,
+        totalPredicted: predictions.length,
+      },
+      recentPredictions,
+    });
+  } catch (error) {
+    console.error("Error en GET /admin/users/:userId/stats:", error);
+    res.status(500).json({ error: "Error al obtener estadísticas del usuario" });
+  }
 });
 
 export default router;
