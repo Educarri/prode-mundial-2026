@@ -96,49 +96,56 @@ export default function LeaguePage() {
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-6">
         {/* Info de la liga */}
-        <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-5 space-y-4">
+        <div className="relative bg-gradient-to-br from-purple-950/40 via-slate-800/60 to-slate-800/50 border border-purple-700/25 rounded-xl p-5 space-y-4 overflow-hidden">
+          <div className="absolute -top-8 -right-8 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
+
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs text-slate-500 flex items-center gap-1">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-3 text-xs text-slate-500 flex-wrap">
+                <span className="flex items-center gap-1">
                   <Users className="w-3 h-3" />
                   {league.memberCount} {league.memberCount === 1 ? "miembro" : "miembros"}
                 </span>
-                <span className="text-xs text-slate-600">·</span>
-                <span className="text-xs text-slate-500">
-                  Creada por {league.ownerUsername}
-                </span>
+                <span className="text-slate-700">·</span>
+                <span>Creada por <span className="text-slate-400 font-medium">{league.ownerUsername}</span></span>
               </div>
-              <p className="text-xs text-slate-500 mb-1">Código para invitar amigos</p>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-2xl font-bold text-white tracking-widest">
+
+              {/* Código — muy prominente */}
+              <p className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold mb-1.5">Código de invitación</p>
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="font-mono text-3xl font-black text-purple-300 tracking-[0.2em] drop-shadow-sm">
                   {league.code}
                 </span>
-                <button
-                  onClick={copyCode}
-                  className={clsx(
-                    "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition",
-                    copied
-                      ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                      : "bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white border border-slate-600"
-                  )}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? "Copiado" : "Copiar código"}
-                </button>
-                <button
-                  onClick={shareInvite}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 hover:text-blue-200 border border-blue-500/30 transition"
-                >
-                  <Share2 className="w-3.5 h-3.5" />
-                  Invitar
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={copyCode}
+                    className={clsx(
+                      "flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition",
+                      copied
+                        ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                        : "bg-slate-700 hover:bg-slate-600 text-slate-300 hover:text-white border border-slate-600"
+                    )}
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copied ? "Copiado" : "Copiar"}
+                  </button>
+                  <button
+                    onClick={shareInvite}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-purple-600/30 hover:bg-purple-600/50 text-purple-300 hover:text-purple-200 border border-purple-500/40 transition"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    Compartir
+                  </button>
+                </div>
               </div>
+              <p className="text-[11px] text-slate-600 mt-2">Compartí este código para que se unan a tu liga</p>
             </div>
+
             {league.myPosition && (
               <div className="text-center flex-shrink-0">
-                <p className="text-xs text-slate-500 mb-1">Tu posición</p>
-                <p className="text-3xl font-black text-white">#{league.myPosition}</p>
+                <p className="text-[10px] text-slate-500 uppercase tracking-wide mb-1">Tu posición</p>
+                <p className="text-4xl font-black text-white">#{league.myPosition}</p>
+                <p className="text-[10px] text-slate-600 mt-0.5">en esta liga</p>
               </div>
             )}
           </div>
@@ -155,7 +162,7 @@ export default function LeaguePage() {
                   <p className="text-xs text-yellow-500/80 mt-0.5">{league.prizeDescription}</p>
                 )}
               </div>
-              <p className="text-xs text-yellow-500/60 flex-shrink-0">
+              <p className="text-xs text-yellow-500/60 flex-shrink-0 font-semibold">
                 Pozo: ${(league.entryFee * league.memberCount).toLocaleString("es-AR")}
               </p>
             </div>

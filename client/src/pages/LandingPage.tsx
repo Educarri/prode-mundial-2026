@@ -221,34 +221,110 @@ export default function LandingPage() {
       </section>
 
       {/* ── Ligas privadas ── */}
-      <section className="py-20 px-4 border-t border-slate-800">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/30 mb-4">
-              <Users className="w-6 h-6 text-purple-400" />
+      <section className="py-20 px-4 border-t border-slate-800 bg-gradient-to-b from-slate-900 to-purple-950/20">
+        <div className="max-w-5xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center gap-2 bg-purple-500/10 border border-purple-500/25 rounded-full px-4 py-1.5 mb-5">
+              <Users className="w-4 h-4 text-purple-400" />
+              <span className="text-sm text-purple-300 font-medium">Ligas privadas</span>
             </div>
-            <h2 className="text-3xl font-bold text-white mb-3">Ligas privadas</h2>
-            <p className="text-slate-400 max-w-xl mx-auto">
-              Crea tu propia liga, invita a quien quieras y pongan en juego lo que acuerden entre ustedes.
+            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-3">Jugá con tu grupo</h2>
+            <p className="text-slate-400 max-w-lg mx-auto">
+              Crea tu propia liga, invita amigos con un código único y competí en tu propio ranking privado.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
-              <div className="text-3xl mb-3">🔗</div>
-              <h3 className="font-bold text-white mb-1">Crea y comparte</h3>
-              <p className="text-sm text-slate-400">Crea una liga y compartile el codigo a tus amigos para que se unan.</p>
+          {/* Two-column: benefits + mockup */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center mb-10">
+            {/* Beneficios */}
+            <div className="space-y-4">
+              {[
+                { emoji: "🔗", title: "Crea y compartí", desc: "Generás tu liga con un código único y lo compartís con quien quieras." },
+                { emoji: "🏅", title: "Acordá el premio", desc: "Los participantes acuerdan libremente entre ellos lo que quieran poner en juego." },
+                { emoji: "✅", title: "El dueño gestiona", desc: "El creador de la liga puede marcar quién pagó y administrar la participación." },
+                { emoji: "📊", title: "Ranking en tiempo real", desc: "Cada resultado actualiza el ranking automáticamente — sin necesidad de calcular nada a mano." },
+              ].map(({ emoji, title, desc }) => (
+                <div key={title} className="flex items-start gap-4 p-4 bg-slate-800/40 border border-slate-700/60 rounded-xl hover:border-purple-700/30 transition">
+                  <span className="text-2xl flex-shrink-0">{emoji}</span>
+                  <div>
+                    <h3 className="font-bold text-white mb-0.5">{title}</h3>
+                    <p className="text-sm text-slate-400">{desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
-              <div className="text-3xl mb-3">🏅</div>
-              <h3 className="font-bold text-white mb-1">Acordar el premio</h3>
-              <p className="text-sm text-slate-400">Los participantes pueden acordar libremente entre si una apuesta, premio o lo que quieran.</p>
+
+            {/* Mockup visual de una liga */}
+            <div className="bg-slate-800/80 border border-purple-700/30 rounded-2xl overflow-hidden shadow-2xl shadow-purple-950/40">
+              {/* Header de la liga */}
+              <div className="bg-gradient-to-r from-purple-950/80 to-slate-800 px-5 py-4 border-b border-slate-700/60">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-base font-bold text-white">Los Pibes del Trabajo</h3>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      <span className="text-[10px] text-slate-500 uppercase tracking-wide">Código</span>
+                      <span className="font-mono text-sm font-black text-purple-300 tracking-widest bg-purple-500/10 px-2 py-0.5 rounded">PBT482</span>
+                      <span className="text-xs text-slate-600">· 5 miembros</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-slate-500">Tu posición</p>
+                    <p className="text-3xl font-black text-white">#2</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ranking */}
+              {[
+                { pos: 1, name: "Rodrigo", pts: 142, medal: "🥇", paid: true },
+                { pos: 2, name: "Vos", pts: 138, medal: "🥈", isMe: true, paid: true },
+                { pos: 3, name: "Fernando", pts: 121, medal: "🥉", paid: true },
+                { pos: 4, name: "Martina", pts: 108, medal: null, paid: false },
+                { pos: 5, name: "Gustavo", pts: 97, medal: null, paid: false },
+              ].map(({ pos, name, pts, medal, isMe, paid }) => (
+                <div
+                  key={pos}
+                  className={clsx(
+                    "flex items-center gap-4 px-5 py-3 border-b border-slate-700/40",
+                    isMe && "bg-blue-600/10 border-l-2 border-l-blue-500"
+                  )}
+                >
+                  <div className="w-8 text-center flex-shrink-0">
+                    {medal ? <span className="text-base">{medal}</span> : <span className="text-xs font-bold text-slate-500">#{pos}</span>}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <span className={clsx("text-sm font-semibold", isMe ? "text-blue-300" : "text-white")}>
+                      {name}
+                    </span>
+                    {isMe && <span className="ml-1 text-[10px] text-blue-400">(vos)</span>}
+                  </div>
+                  <span className={clsx("text-[10px] px-1.5 py-0.5 rounded font-semibold mr-2", paid ? "bg-green-500/15 text-green-400" : "bg-slate-700 text-slate-500")}>
+                    {paid ? "✓ Pagó" : "Pendiente"}
+                  </span>
+                  <span className={clsx("font-bold tabular-nums text-sm", isMe ? "text-blue-300" : pos === 1 ? "text-yellow-400" : "text-slate-200")}>
+                    {pts} pts
+                  </span>
+                </div>
+              ))}
+
+              {/* Footer del mockup */}
+              <div className="px-5 py-3 bg-slate-900/40 text-center">
+                <p className="text-[11px] text-slate-600">💰 Entrada: $5.000 ARS · Pozo: $25.000 ARS</p>
+              </div>
             </div>
-            <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-5 text-center">
-              <div className="text-3xl mb-3">✅</div>
-              <h3 className="font-bold text-white mb-1">El creador administra</h3>
-              <p className="text-sm text-slate-400">El creador de la liga puede marcar quien abono dentro de la plataforma.</p>
-            </div>
+          </div>
+
+          {/* CTA */}
+          <div className="text-center mb-8">
+            <button
+              onClick={() => navigate("/auth")}
+              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-base transition shadow-lg shadow-purple-900/40"
+            >
+              <Users className="w-5 h-5" />
+              Crear mi liga gratis
+            </button>
+            <p className="text-xs text-slate-600 mt-3">Sin registro de tarjeta · Gratis para todos</p>
           </div>
 
           {/* Disclaimer */}
