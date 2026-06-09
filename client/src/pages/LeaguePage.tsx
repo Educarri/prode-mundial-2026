@@ -37,6 +37,7 @@ export default function LeaguePage() {
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
   const [paidError, setPaidError] = useState<string | null>(null);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const { data: league, isLoading, isError } = useQuery<LeagueDetail>({
@@ -56,9 +57,15 @@ export default function LeaguePage() {
   const renameMutation = useMutation({
     mutationFn: async (name: string) =>
       (await api.patch(`/leagues/${id}`, { name })).data,
+    onMutate: () => setRenameError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["league", id] });
+      queryClient.invalidateQueries({ queryKey: ["leagues"] });
       setEditingName(false);
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.error ?? "No se pudo guardar el nombre. Intentá de nuevo.";
+      setRenameError(msg);
     },
   });
 
@@ -107,32 +114,37 @@ export default function LeaguePage() {
           </Link>
           <div className="w-px h-5 bg-slate-700" />
           {editingName ? (
-            <form
-              className="flex items-center gap-2 flex-1 min-w-0"
-              onSubmit={(e) => { e.preventDefault(); if (nameInput.trim().length >= 2) renameMutation.mutate(nameInput.trim()); }}
-            >
-              <input
-                autoFocus
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                maxLength={40}
-                className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500"
-              />
-              <button
-                type="submit"
-                disabled={nameInput.trim().length < 2 || renameMutation.isPending}
-                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-xs font-semibold transition"
+            <div className="flex flex-col gap-1 flex-1 min-w-0">
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => { e.preventDefault(); if (nameInput.trim().length >= 2) renameMutation.mutate(nameInput.trim()); }}
               >
-                {renameMutation.isPending ? "Guardando…" : "Guardar"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingName(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white transition"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </form>
+                <input
+                  autoFocus
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  maxLength={40}
+                  className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500"
+                />
+                <button
+                  type="submit"
+                  disabled={nameInput.trim().length < 2 || renameMutation.isPending}
+                  className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-xs font-semibold transition"
+                >
+                  {renameMutation.isPending ? "Guardando…" : "Guardar"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setEditingName(false); setRenameError(null); }}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+              {renameError && (
+                <p className="text-xs text-red-400">{renameError}</p>
+              )}
+            </div>
           ) : (
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <h1 className="text-lg font-bold text-white truncate">{league.name}</h1>

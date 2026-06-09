@@ -44,10 +44,10 @@ app.use(express.urlencoded({ limit: "10mb", extended: true }));
 app.use(cookieParser());
 app.use(passport.initialize());
 
-// 3. Rate Limiting (15 requests / minuto por IP)
+// 3. Rate Limiting (200 requests / minuto por IP — suficiente para uso normal)
 const limiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 15,
+  max: 200,
   message: "Demasiadas peticiones desde esta IP, intenta mas tarde.",
   standardHeaders: true,
   legacyHeaders: false,
