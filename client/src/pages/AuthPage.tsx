@@ -26,7 +26,7 @@ export default function AuthPage() {
             <div className="text-3xl">🏆</div>
           </div>
           <h1 className="text-4xl font-bold text-white mb-2">Mundial 2026</h1>
-          <p className="text-slate-400 text-sm">Predice resultados y compite globalmente</p>
+          <p className="text-slate-400 text-sm">Predecí resultados y competí globalmente</p>
         </div>
 
         {/* Card */}

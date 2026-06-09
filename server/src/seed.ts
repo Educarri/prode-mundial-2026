@@ -10,14 +10,14 @@ const prisma = new PrismaClient();
 // Horarios en UTC (convertidos desde hora Argentina UTC-3)
 //
 // GRUPOS:
-//   A: México · Sudáfrica · República de Corea · Chequia
-//   B: Canadá · Bosnia y Herzegovina · Catar · Suiza
+//   A: México · Sudáfrica · Corea del Sur · República Checa
+//   B: Canadá · Bosnia y Herzegovina · Qatar · Suiza
 //   C: Brasil · Marruecos · Haití · Escocia
 //   D: EE. UU. · Paraguay · Australia · Turquía
 //   E: Alemania · Curazao · Costa de Marfil · Ecuador
 //   F: Países Bajos · Japón · Suecia · Túnez
-//   G: Bélgica · Egipto · RI de Irán · Nueva Zelanda
-//   H: España · Islas de Cabo Verde · Arabia Saudí · Uruguay
+//   G: Bélgica · Egipto · Irán · Nueva Zelanda
+//   H: España · Cabo Verde · Arabia Saudita · Uruguay
 //   I: Francia · Senegal · Irak · Noruega
 //   J: Argentina · Argelia · Austria · Jordania
 //   K: Portugal · RD Congo · Uzbekistán · Colombia
@@ -25,7 +25,7 @@ const prisma = new PrismaClient();
 // ============================================================================
 
 const groupMatches = [
-  // ─── GRUPO A: México · Sudáfrica · República de Corea · Chequia ───────────
+  // ─── GRUPO A: México · Sudáfrica · Corea del Sur · República Checa ───────────
   {
     homeTeam: "México", awayTeam: "Sudáfrica",
     phase: "groups", group: "A",
@@ -33,37 +33,37 @@ const groupMatches = [
     stadium: "Estadio Azteca, Ciudad de México",
   },
   {
-    homeTeam: "República de Corea", awayTeam: "Chequia",
+    homeTeam: "Corea del Sur", awayTeam: "República Checa",
     phase: "groups", group: "A",
     scheduledDate: new Date("2026-06-12T02:00:00Z"),
     stadium: "Estadio Akron, Guadalajara",
   },
   {
-    homeTeam: "Chequia", awayTeam: "Sudáfrica",
+    homeTeam: "República Checa", awayTeam: "Sudáfrica",
     phase: "groups", group: "A",
     scheduledDate: new Date("2026-06-18T16:00:00Z"),
     stadium: "Mercedes-Benz Stadium, Atlanta",
   },
   {
-    homeTeam: "México", awayTeam: "República de Corea",
+    homeTeam: "México", awayTeam: "Corea del Sur",
     phase: "groups", group: "A",
     scheduledDate: new Date("2026-06-19T01:00:00Z"),
     stadium: "Estadio Akron, Guadalajara",
   },
   {
-    homeTeam: "Chequia", awayTeam: "México",
+    homeTeam: "República Checa", awayTeam: "México",
     phase: "groups", group: "A",
     scheduledDate: new Date("2026-06-25T01:00:00Z"),
     stadium: "Estadio Azteca, Ciudad de México",
   },
   {
-    homeTeam: "Sudáfrica", awayTeam: "República de Corea",
+    homeTeam: "Sudáfrica", awayTeam: "Corea del Sur",
     phase: "groups", group: "A",
     scheduledDate: new Date("2026-06-25T01:00:00Z"),
     stadium: "Estadio BBVA, Monterrey",
   },
 
-  // ─── GRUPO B: Canadá · Bosnia y Herzegovina · Catar · Suiza ──────────────
+  // ─── GRUPO B: Canadá · Bosnia y Herzegovina · Qatar · Suiza ──────────────
   {
     homeTeam: "Canadá", awayTeam: "Bosnia y Herzegovina",
     phase: "groups", group: "B",
@@ -71,7 +71,7 @@ const groupMatches = [
     stadium: "BMO Field, Toronto",
   },
   {
-    homeTeam: "Catar", awayTeam: "Suiza",
+    homeTeam: "Qatar", awayTeam: "Suiza",
     phase: "groups", group: "B",
     scheduledDate: new Date("2026-06-13T19:00:00Z"),
     stadium: "Levi's Stadium, Santa Clara",
@@ -83,7 +83,7 @@ const groupMatches = [
     stadium: "SoFi Stadium, Los Ángeles",
   },
   {
-    homeTeam: "Canadá", awayTeam: "Catar",
+    homeTeam: "Canadá", awayTeam: "Qatar",
     phase: "groups", group: "B",
     scheduledDate: new Date("2026-06-18T22:00:00Z"),
     stadium: "BC Place, Vancouver",
@@ -95,7 +95,7 @@ const groupMatches = [
     stadium: "BC Place, Vancouver",
   },
   {
-    homeTeam: "Bosnia y Herzegovina", awayTeam: "Catar",
+    homeTeam: "Bosnia y Herzegovina", awayTeam: "Qatar",
     phase: "groups", group: "B",
     scheduledDate: new Date("2026-06-24T19:00:00Z"),
     stadium: "Lumen Field, Seattle",
@@ -253,7 +253,7 @@ const groupMatches = [
     stadium: "Arrowhead Stadium, Kansas City",
   },
 
-  // ─── GRUPO G: Bélgica · Egipto · RI de Irán · Nueva Zelanda ──────────────
+  // ─── GRUPO G: Bélgica · Egipto · Irán · Nueva Zelanda ──────────────
   {
     homeTeam: "Bélgica", awayTeam: "Egipto",
     phase: "groups", group: "G",
@@ -261,13 +261,13 @@ const groupMatches = [
     stadium: "Lumen Field, Seattle",
   },
   {
-    homeTeam: "RI de Irán", awayTeam: "Nueva Zelanda",
+    homeTeam: "Irán", awayTeam: "Nueva Zelanda",
     phase: "groups", group: "G",
     scheduledDate: new Date("2026-06-16T01:00:00Z"),
     stadium: "SoFi Stadium, Los Ángeles",
   },
   {
-    homeTeam: "Bélgica", awayTeam: "RI de Irán",
+    homeTeam: "Bélgica", awayTeam: "Irán",
     phase: "groups", group: "G",
     scheduledDate: new Date("2026-06-21T19:00:00Z"),
     stadium: "SoFi Stadium, Los Ángeles",
@@ -279,7 +279,7 @@ const groupMatches = [
     stadium: "BC Place, Vancouver",
   },
   {
-    homeTeam: "Egipto", awayTeam: "RI de Irán",
+    homeTeam: "Egipto", awayTeam: "Irán",
     phase: "groups", group: "G",
     scheduledDate: new Date("2026-06-27T03:00:00Z"),
     stadium: "Lumen Field, Seattle",
@@ -291,33 +291,33 @@ const groupMatches = [
     stadium: "BC Place, Vancouver",
   },
 
-  // ─── GRUPO H: España · Islas de Cabo Verde · Arabia Saudí · Uruguay ───────
+  // ─── GRUPO H: España · Cabo Verde · Arabia Saudita · Uruguay ───────
   {
-    homeTeam: "España", awayTeam: "Islas de Cabo Verde",
+    homeTeam: "España", awayTeam: "Cabo Verde",
     phase: "groups", group: "H",
     scheduledDate: new Date("2026-06-15T16:00:00Z"),
     stadium: "Mercedes-Benz Stadium, Atlanta",
   },
   {
-    homeTeam: "Arabia Saudí", awayTeam: "Uruguay",
+    homeTeam: "Arabia Saudita", awayTeam: "Uruguay",
     phase: "groups", group: "H",
     scheduledDate: new Date("2026-06-15T22:00:00Z"),
     stadium: "Hard Rock Stadium, Miami",
   },
   {
-    homeTeam: "España", awayTeam: "Arabia Saudí",
+    homeTeam: "España", awayTeam: "Arabia Saudita",
     phase: "groups", group: "H",
     scheduledDate: new Date("2026-06-21T16:00:00Z"),
     stadium: "Mercedes-Benz Stadium, Atlanta",
   },
   {
-    homeTeam: "Uruguay", awayTeam: "Islas de Cabo Verde",
+    homeTeam: "Uruguay", awayTeam: "Cabo Verde",
     phase: "groups", group: "H",
     scheduledDate: new Date("2026-06-21T22:00:00Z"),
     stadium: "Hard Rock Stadium, Miami",
   },
   {
-    homeTeam: "Islas de Cabo Verde", awayTeam: "Arabia Saudí",
+    homeTeam: "Cabo Verde", awayTeam: "Arabia Saudita",
     phase: "groups", group: "H",
     scheduledDate: new Date("2026-06-27T00:00:00Z"),
     stadium: "NRG Stadium, Houston",

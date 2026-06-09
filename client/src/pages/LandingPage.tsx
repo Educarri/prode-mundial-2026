@@ -26,7 +26,7 @@ function WorldCupCountdown() {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   const units = [
-    { val: days,    label: "dias" },
+    { val: days,    label: "días" },
     { val: hours,   label: "horas" },
     { val: minutes, label: "minutos" },
     { val: seconds, label: "segundos" },
@@ -50,7 +50,7 @@ function WorldCupCountdown() {
           </div>
         ))}
       </div>
-      <p className="text-[11px] text-slate-600">Mexico vs Sudafrica · 11 Jun 2026 · 16:00 ART</p>
+      <p className="text-[11px] text-slate-600">México vs Sudáfrica · 11 Jun 2026 · 16:00 ART</p>
     </div>
   );
 }
@@ -86,7 +86,7 @@ const FEATURES = [
     icon: <Trophy className="w-6 h-6" />,
     color: "from-yellow-500/20 to-orange-500/20 border-yellow-500/30 text-yellow-400",
     title: "104 Partidos",
-    desc: "Predeci todos los partidos del Mundial, desde la fase de grupos hasta la gran final.",
+    desc: "Predecí todos los partidos del Mundial, desde la fase de grupos hasta la gran final.",
   },
   {
     icon: <Target className="w-6 h-6" />,
@@ -98,12 +98,12 @@ const FEATURES = [
     icon: <Users className="w-6 h-6" />,
     color: "from-purple-500/20 to-pink-500/20 border-purple-500/30 text-purple-400",
     title: "Ligas privadas",
-    desc: "Crea tu grupo, invita amigos con un codigo y compete en un ranking propio.",
+    desc: "Crea tu grupo, invita amigos con un código y competí en un ranking propio.",
   },
   {
     icon: <Shield className="w-6 h-6" />,
     color: "from-green-500/20 to-emerald-500/20 border-green-500/30 text-green-400",
-    title: "Cierre automatico",
+    title: "Cierre automático",
     desc: "Las predicciones se cierran 2 horas antes de cada partido. Sin trampas.",
   },
 ];
@@ -169,7 +169,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-xl text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Predeci los 104 partidos, gana puntos, arma tu liga privada con amigos y segui el torneo en tiempo real.
+            Predecí los 104 partidos, ganá puntos, armá tu liga privada con amigos y seguí el torneo en tiempo real.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -188,7 +188,7 @@ export default function LandingPage() {
             <CountStat target={48} label="Selecciones" />
             <CountStat target={104} label="Partidos" />
             <CountStat target={3} label="Sedes" />
-            <CountStat target={49} label="Dias de torneo" suffix=" dias" />
+            <CountStat target={49} label="Días de torneo" suffix=" días" />
           </div>
         </div>
       </section>
@@ -197,7 +197,7 @@ export default function LandingPage() {
       <section className="py-20 px-4 border-t border-slate-800">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-white mb-3">Como funciona?</h2>
+            <h2 className="text-3xl font-bold text-white mb-3">¿Cómo funciona?</h2>
             <p className="text-slate-400">Todo lo que necesitas para vivir el Mundial de otra manera</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -335,7 +335,7 @@ export default function LandingPage() {
             <div>
               <p className="text-sm font-semibold text-amber-300 mb-1">Aviso importante</p>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Prode Mundial 2026 es una plataforma de predicciones. Cualquier acuerdo economico entre los participantes de una liga es de exclusiva responsabilidad de sus miembros. El creador de la liga es el unico responsable de gestionar y verificar los pagos acordados. Este sitio no interviene, no media ni se responsabiliza en ningun caso por el uso o destino de los fondos acordados entre particulares.
+                Prode Mundial 2026 es una plataforma de predicciones. Cualquier acuerdo económico entre los participantes de una liga es de exclusiva responsabilidad de sus miembros. El creador de la liga es el único responsable de gestionar y verificar los pagos acordados. Este sitio no interviene, no media ni se responsabiliza en ningún caso por el uso o destino de los fondos acordados entre particulares.
               </p>
             </div>
           </div>
@@ -347,7 +347,7 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-white mb-3">Fases del torneo</h2>
-            <p className="text-slate-400">Predeci en cada etapa y acumula puntos hasta la final</p>
+            <p className="text-slate-400">Predecí en cada etapa y acumulá puntos hasta la final</p>
           </div>
 
           <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 mb-4">
@@ -386,10 +386,10 @@ export default function LandingPage() {
       <section className="py-20 px-4 border-t border-slate-800">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-black text-white mb-4">
-            Listo para jugar?
+            ¿Listo para jugar?
           </h2>
           <p className="text-slate-400 mb-8">
-            Ingresa con Google, invita a tus amigos y empieza a predecir antes de que arranque el Mundial.
+            Ingresá con Google, invitá a tus amigos y empezá a predecir antes de que arranque el Mundial.
           </p>
           <button
             onClick={() => navigate("/auth")}

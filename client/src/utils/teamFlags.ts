@@ -2,12 +2,12 @@ const ISO_CODES: Record<string, string> = {
   // Grupo A
   "México": "mx",
   "Sudáfrica": "za",
-  "República de Corea": "kr",
-  "Chequia": "cz",
+  "Corea del Sur": "kr",
+  "República Checa": "cz",
   // Grupo B
   "Canadá": "ca",
   "Bosnia y Herzegovina": "ba",
-  "Catar": "qa",
+  "Qatar": "qa",
   "Suiza": "ch",
   // Grupo C
   "Brasil": "br",
@@ -32,12 +32,12 @@ const ISO_CODES: Record<string, string> = {
   // Grupo G
   "Bélgica": "be",
   "Egipto": "eg",
-  "RI de Irán": "ir",
+  "Irán": "ir",
   "Nueva Zelanda": "nz",
   // Grupo H
   "España": "es",
-  "Islas de Cabo Verde": "cv",
-  "Arabia Saudí": "sa",
+  "Cabo Verde": "cv",
+  "Arabia Saudita": "sa",
   "Uruguay": "uy",
   // Grupo I
   "Francia": "fr",
@@ -61,11 +61,13 @@ const ISO_CODES: Record<string, string> = {
   "Panamá": "pa",
   // Aliases para compatibilidad con registros existentes
   "USA": "us",
-  "Qatar": "qa",
-  "Irán": "ir",
   "Iraq": "iq",
-  "Arabia Saudita": "sa",
-  "Corea del Sur": "kr",
+  "Chequia": "cz",
+  "República de Corea": "kr",
+  "Catar": "qa",
+  "RI de Irán": "ir",
+  "Arabia Saudí": "sa",
+  "Islas de Cabo Verde": "cv",
 };
 
 export function teamFlagCode(name: string): string {
