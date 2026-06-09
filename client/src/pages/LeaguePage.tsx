@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../store/authStore";
 import { useAuthStore } from "../store/authStore";
-import { ArrowLeft, Copy, Check, Users, Crown, Trophy, Target, Gift, Share2 } from "lucide-react";
+import { ArrowLeft, Copy, Check, Users, Crown, Trophy, Target, Gift, Share2, Pencil, X } from "lucide-react";
 import clsx from "clsx";
 
 interface RankingEntry {
@@ -33,6 +33,10 @@ export default function LeaguePage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuthStore();
   const [copied, setCopied] = useState(false);
+  const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [paidError, setPaidError] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const { data: league, isLoading, isError } = useQuery<LeagueDetail>({
@@ -43,7 +47,19 @@ export default function LeaguePage() {
   const paidMutation = useMutation({
     mutationFn: async ({ memberId, paid }: { memberId: string; paid: boolean }) =>
       (await api.patch(`/leagues/${id}/members/${memberId}/paid`, { paid })).data,
+    onMutate: ({ memberId }) => { setPendingMemberId(memberId); setPaidError(null); },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["league", id] }),
+    onError: () => setPaidError("No se pudo actualizar el pago. Intentá de nuevo."),
+    onSettled: () => setPendingMemberId(null),
+  });
+
+  const renameMutation = useMutation({
+    mutationFn: async (name: string) =>
+      (await api.patch(`/leagues/${id}`, { name })).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["league", id] });
+      setEditingName(false);
+    },
   });
 
   const copyCode = () => {
@@ -90,7 +106,47 @@ export default function LeaguePage() {
             Ligas
           </Link>
           <div className="w-px h-5 bg-slate-700" />
-          <h1 className="text-lg font-bold text-white truncate">{league.name}</h1>
+          {editingName ? (
+            <form
+              className="flex items-center gap-2 flex-1 min-w-0"
+              onSubmit={(e) => { e.preventDefault(); if (nameInput.trim().length >= 2) renameMutation.mutate(nameInput.trim()); }}
+            >
+              <input
+                autoFocus
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                maxLength={40}
+                className="flex-1 min-w-0 bg-slate-700 border border-slate-600 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-purple-500"
+              />
+              <button
+                type="submit"
+                disabled={nameInput.trim().length < 2 || renameMutation.isPending}
+                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white text-xs font-semibold transition"
+              >
+                {renameMutation.isPending ? "Guardando…" : "Guardar"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingName(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <h1 className="text-lg font-bold text-white truncate">{league.name}</h1>
+              {league.isOwner && (
+                <button
+                  onClick={() => { setNameInput(league.name); setEditingName(true); }}
+                  className="flex-shrink-0 p-1 rounded text-slate-500 hover:text-slate-300 transition"
+                  title="Editar nombre"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
@@ -169,6 +225,14 @@ export default function LeaguePage() {
           )}
         </div>
 
+        {/* Error de pago */}
+        {paidError && (
+          <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3">
+            <span className="text-red-400 text-lg">⚠️</span>
+            <p className="text-sm text-red-300">{paidError}</p>
+          </div>
+        )}
+
         {/* Banner pago pendiente (solo para el usuario logueado si no pagó) */}
         {league.entryFee > 0 && (() => {
           const myEntry = league.ranking.find((r) => r.userId === user?.id);
@@ -239,16 +303,18 @@ export default function LeaguePage() {
                       {league.isOwner ? (
                         <button
                           onClick={() => paidMutation.mutate({ memberId: entry.userId, paid: !entry.paid })}
-                          disabled={paidMutation.isPending}
+                          disabled={pendingMemberId === entry.userId}
                           className={clsx(
                             "text-[11px] font-medium px-2 py-1 rounded-lg border transition",
-                            entry.paid
-                              ? "bg-green-500/15 text-green-400 border-green-500/30 hover:bg-red-500/15 hover:text-red-400 hover:border-red-500/30"
-                              : "bg-slate-700/60 text-slate-500 border-slate-600 hover:bg-green-500/15 hover:text-green-400 hover:border-green-500/30"
+                            pendingMemberId === entry.userId
+                              ? "opacity-50 cursor-not-allowed bg-slate-700/60 text-slate-500 border-slate-600"
+                              : entry.paid
+                                ? "bg-green-500/15 text-green-400 border-green-500/30 hover:bg-red-500/15 hover:text-red-400 hover:border-red-500/30"
+                                : "bg-slate-700/60 text-slate-500 border-slate-600 hover:bg-green-500/15 hover:text-green-400 hover:border-green-500/30"
                           )}
                           title={entry.paid ? "Marcar como pendiente" : "Confirmar pago"}
                         >
-                          {entry.paid ? "✓ Pagó" : "⏳ Pendiente"}
+                          {pendingMemberId === entry.userId ? "…" : entry.paid ? "✓ Pagó" : "⏳ Pendiente"}
                         </button>
                       ) : (
                         <span className={clsx(

@@ -145,7 +145,22 @@ router.get("/:id", async (req: Request, res: Response) => {
   });
 });
 
-// â”€â”€ PATCH /api/leagues/:id/members/:userId/paid â€” marcar pago (solo owner) â”€â”€
+// ── PATCH /api/leagues/:id ── editar nombre (solo owner) ──────────────────────
+
+router.patch(“/:id”, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const userId = req.userId!;
+  const { name } = z.object({ name: z.string().min(2).max(40) }).parse(req.body);
+
+  const league = await prisma.league.findUnique({ where: { id } });
+  if (!league) return res.status(404).json({ error: “Liga no encontrada” });
+  if (league.ownerId !== userId) return res.status(403).json({ error: “Solo el dueño puede editar la liga” });
+
+  const updated = await prisma.league.update({ where: { id }, data: { name } });
+  res.json(updated);
+});
+
+// ── PATCH /api/leagues/:id/members/:userId/paid ── marcar pago (solo owner) ──
 
 router.patch("/:id/members/:memberId/paid", async (req: Request, res: Response) => {
   const { id, memberId } = req.params;
