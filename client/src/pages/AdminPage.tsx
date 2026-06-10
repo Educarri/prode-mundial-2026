@@ -115,9 +115,10 @@ export default function AdminPage() {
 
   // ── Queries ──────────────────────────────────────────────────────────────
 
-  const { data: status } = useQuery<AdminStatus>({
+  const { data: status, error: statusError } = useQuery<AdminStatus>({
     queryKey: ["admin-status"],
     queryFn: async () => (await api.get("/admin/status")).data,
+    retry: false,
   });
 
   const { data: matchesData, isLoading: matchesLoading } = useQuery({
@@ -283,6 +284,22 @@ export default function AdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        {/* ── Error de acceso ───────────────────────────────────────────── */}
+        {statusError && (
+          <div className="bg-red-500/10 border border-red-500/40 rounded-xl p-5 text-sm">
+            <p className="font-semibold text-red-300 mb-1">
+              {(statusError as any)?.response?.status === 403
+                ? "Acceso denegado: tu cuenta no tiene permisos de administrador."
+                : (statusError as any)?.response?.status === 401
+                ? "Sesión expirada. Cerrá sesión y volvé a ingresar."
+                : "Error al cargar el panel admin."}
+            </p>
+            <p className="text-red-400/70">
+              {(statusError as any)?.response?.data?.error ?? String(statusError)}
+            </p>
+          </div>
+        )}
 
         {/* ── Stats ─────────────────────────────────────────────────────── */}
         {status && (
