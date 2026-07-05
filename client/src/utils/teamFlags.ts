@@ -61,6 +61,9 @@ const ISO_CODES: Record<string, string> = {
   "Panamá": "pa",
   // Aliases para compatibilidad con registros existentes
   "USA": "us",
+  "Estados Unidos": "us",
+  "Bosnia Herzegovina": "ba",
+  "Congo DR": "cd",
   "Iraq": "iq",
   "Chequia": "cz",
   "República de Corea": "kr",
