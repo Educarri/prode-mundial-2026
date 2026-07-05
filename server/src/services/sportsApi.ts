@@ -67,11 +67,22 @@ export interface ApiFixture {
   fixtureId: number;
   date: string;
   status: string; // 'FT' | 'AET' | 'PEN' | 'NS' | ...
+  round: string;
   homeTeam: string;
   awayTeam: string;
   homeGoals: number | null;
   awayGoals: number | null;
 }
+
+// Mapeo de nombre de ronda en API-Football → phase en nuestra BD
+export const ROUND_TO_PHASE: Record<string, string> = {
+  "Round of 32":    "round32",
+  "Round of 16":    "round16",
+  "Quarter-finals": "quarterfinals",
+  "Semi-finals":    "semifinals",
+  "3rd Place Final":"third_place",
+  "Final":          "final",
+};
 
 const FINISHED = new Set(["FT", "AET", "PEN"]);
 
@@ -101,6 +112,7 @@ export async function fetchWorldCupFixtures(): Promise<ApiFixture[]> {
     fixtureId: item.fixture.id,
     date: item.fixture.date,
     status: item.fixture.status.short,
+    round: item.league.round ?? "",
     homeTeam: normalizeTeamName(item.teams.home.name),
     awayTeam: normalizeTeamName(item.teams.away.name),
     homeGoals: item.goals.home,

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { recalculateMatchScores, calculatePoints } from "../utils/scoring.js";
-import { fetchWorldCupFixtures, isConfigured, isFinished } from "../services/sportsApi.js";
+import { fetchWorldCupFixtures, isConfigured, isFinished, ROUND_TO_PHASE } from "../services/sportsApi.js";
 
 const router = Router();
 
