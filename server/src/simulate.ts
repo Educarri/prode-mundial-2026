@@ -326,11 +326,17 @@ async function simulateKnockoutRoundWithLosers(
 
   for (let i = 0; i < teams.length; i++) {
     const [homeTeam, awayTeam] = teams[i];
-    const match = phaseMatches[i];
+    let match = phaseMatches[i];
     if (!match) {
-      console.warn(`  ⚠️  No hay slot en BD para partido ${i + 1} de fase ${phase}`);
-      results.push({ winner: homeTeam, loser: awayTeam });
-      continue;
+      console.warn(`  ⚠️  No hay slot en BD para partido ${i + 1} de fase ${phase}. Creando registro...`);
+      match = await prisma.match.create({
+        data: {
+          homeTeam: "Por definir",
+          awayTeam: "Por definir",
+          scheduledDate: new Date(),
+          phase,
+        },
+      });
     }
 
     const { h, a } = knockoutResult();

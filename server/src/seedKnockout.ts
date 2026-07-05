@@ -58,14 +58,23 @@ const knockoutMatches = [
 ];
 
 async function main() {
-  const existing = await prisma.match.count({ where: { phase: { not: "groups" } } });
-  if (existing > 0) {
-    console.log(`Ya existen ${existing} partidos eliminatorios. Abortando para no duplicar.`);
-    return;
+  const phases = ["round32", "round16", "quarterfinals", "semifinals", "third_place", "final"];
+  let totalCreated = 0;
+
+  for (const phase of phases) {
+    const existing = await prisma.match.count({ where: { phase } });
+    if (existing > 0) {
+      console.log(`  ↩ ${phase}: ya existen ${existing} partidos, se omite.`);
+      continue;
+    }
+    const toCreate = knockoutMatches.filter((m) => m.phase === phase);
+    if (toCreate.length === 0) continue;
+    const result = await prisma.match.createMany({ data: toCreate });
+    console.log(`  ✓ ${phase}: ${result.count} partidos creados.`);
+    totalCreated += result.count;
   }
 
-  const result = await prisma.match.createMany({ data: knockoutMatches });
-  console.log(`✓ ${result.count} partidos eliminatorios creados.`);
+  console.log(`\nTotal: ${totalCreated} partidos eliminatorios nuevos.`);
 }
 
 main()
